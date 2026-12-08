@@ -5,3 +5,14 @@
 /.cache
 /temp
 /memory-bank
+/.archify
+
+# 教学工作区（/teach 生成）
+/MISSION.md
+/NOTES.md
+/GLOSSARY.md
+/RESOURCES.md
+/assets
+/lessons
+/reference
+/learning-records
