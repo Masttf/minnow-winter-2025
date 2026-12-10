@@ -4,7 +4,7 @@
 
 using namespace std;
 
-void default_debug_handler( void* /*unused*/, std::string_view message )
+void default_debug_handler( void* /* 未使用 */, std::string_view message )
 {
   cerr << "DEBUG: " << message << "\n";
 }

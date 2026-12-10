@@ -5,7 +5,9 @@
 
 using namespace std;
 
-//! \returns A string with a textual representation of an Ethernet address
+/**
+ * @return 以太网地址的文本表示字符串
+ */
 string to_string( const EthernetAddress address )
 {
   stringstream ss {};
@@ -19,7 +21,9 @@ string to_string( const EthernetAddress address )
   return ss.str();
 }
 
-//! \returns A string with the header's contents
+/**
+ * @return 包含头部内容的字符串
+ */
 string EthernetHeader::to_string() const
 {
   stringstream ss {};
@@ -43,32 +47,32 @@ string EthernetHeader::to_string() const
 
 void EthernetHeader::parse( Parser& parser )
 {
-  // read destination address
+  // 读取目的地址
   for ( auto& b : dst ) {
     parser.integer( b );
   }
 
-  // read source address
+  // 读取源地址
   for ( auto& b : src ) {
     parser.integer( b );
   }
 
-  // read frame type (e.g. IPv4, ARP, or something else)
+  // 读取帧类型（例如 IPv4、ARP 或其他协议）
   parser.integer( type );
 }
 
 void EthernetHeader::serialize( Serializer& serializer ) const
 {
-  // write destination address
+  // 写入目的地址
   for ( const auto& b : dst ) {
     serializer.integer( b );
   }
 
-  // write source address
+  // 写入源地址
   for ( const auto& b : src ) {
     serializer.integer( b );
   }
 
-  // write frame type (e.g. IPv4, ARP, or something else)
+  // 写入帧类型（例如 IPv4、ARP 或其他协议）
   serializer.integer( type );
 }

@@ -6,7 +6,7 @@
 
 #include <optional>
 
-//! \brief A converter from TCP segments to serialized IPv4 datagrams
+/** @brief 将 TCP 报文段转换为序列化 IPv4 数据报的转换器 */
 class TCPOverIPv4Adapter : public FdAdapterBase
 {
 public:

@@ -36,25 +36,25 @@ int main( int argc, char* argv[] )
 {
   try {
     if ( argc <= 0 ) {
-      abort(); // For sticklers: don't try to access argv[0] if argc <= 0.
+      abort(); // 严谨起见：当 argc <= 0 时不尝试访问 argv[0]。
     }
 
     auto args = span( argv, argc );
 
-    // The program takes two command-line arguments: the hostname and "path" part of the URL.
-    // Print the usage message unless there are these two arguments (plus the program name
-    // itself, so arg count = 3 in total).
+    // 本程序接受两个命令行参数：主机名以及 URL 的 "path" 部分。
+    // 除非同时提供了这两个参数（加上程序名本身，参数总数 argc = 3），
+    // 否则打印用法说明。
     if ( argc != 3 ) {
       cerr << "Usage: " << args.front() << " HOST PATH\n";
       cerr << "\tExample: " << args.front() << " stanford.edu /class/cs144\n";
       return EXIT_FAILURE;
     }
 
-    // Get the command-line arguments.
+    // 获取命令行参数。
     const string host { args[1] };
     const string path { args[2] };
 
-    // Call the student-written function.
+    // 调用学生编写的函数。
     get_URL( host, path );
   } catch ( const exception& e ) {
     cerr << e.what() << "\n";

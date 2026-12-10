@@ -10,32 +10,32 @@ using namespace std;
 int main()
 {
   try {
-    // Unwrap the first byte after ISN
+    // 解包 ISN 之后的第一个字节
     test_should_be( Wrap32( 1 ).unwrap( Wrap32( 0 ), 0 ), 1UL );
-    // Unwrap the first byte after the first wrap
+    // 解包第一次回绕后的第一个字节
     test_should_be( Wrap32( 1 ).unwrap( Wrap32( 0 ), UINT32_MAX ), ( 1UL << 32 ) + 1 );
-    // Unwrap the last byte before the third wrap
+    // 解包第三次回绕前的最后一个字节
     test_should_be( Wrap32( UINT32_MAX - 1 ).unwrap( Wrap32( 0 ), 3 * ( 1UL << 32 ) ), 3 * ( 1UL << 32 ) - 2 );
-    // Unwrap the 10th from last byte before the third wrap
+    // 解包第三次回绕前的倒数第 10 个字节
     test_should_be( Wrap32( UINT32_MAX - 10 ).unwrap( Wrap32( 0 ), 3 * ( 1UL << 32 ) ), 3 * ( 1UL << 32 ) - 11 );
-    // Non-zero ISN
+    // 非零 ISN
     test_should_be( Wrap32( UINT32_MAX ).unwrap( Wrap32( 10 ), 3 * ( 1UL << 32 ) ), 3 * ( 1UL << 32 ) - 11 );
-    // Big unwrap
+    // 大偏移量解包
     test_should_be( Wrap32( UINT32_MAX ).unwrap( Wrap32( 0 ), 0 ), static_cast<uint64_t>( UINT32_MAX ) );
-    // Unwrap a non-zero ISN
+    // 解包非零 ISN 本身
     test_should_be( Wrap32( 16 ).unwrap( Wrap32( 16 ), 0 ), 0UL );
 
-    // Big unwrap with non-zero ISN
+    // 非零 ISN 下的大偏移量解包
     test_should_be( Wrap32( 15 ).unwrap( Wrap32( 16 ), 0 ), static_cast<uint64_t>( UINT32_MAX ) );
-    // Big unwrap with non-zero ISN
+    // 非零 ISN 下的大偏移量解包
     test_should_be( Wrap32( 0 ).unwrap( Wrap32( INT32_MAX ), 0 ), static_cast<uint64_t>( INT32_MAX ) + 2 );
-    // Barely big unwrap with non-zero ISN
+    // 非零 ISN 下的临界大偏移量解包
     test_should_be( Wrap32( UINT32_MAX ).unwrap( Wrap32( INT32_MAX ), 0 ), static_cast<uint64_t>( 1 ) << 31 );
-    // Nearly big unwrap with non-zero ISN
+    // 非零 ISN 下接近临界的大偏移量解包
     test_should_be( Wrap32( UINT32_MAX ).unwrap( Wrap32( 1UL << 31 ), 0 ),
                     static_cast<uint64_t>( UINT32_MAX ) >> 1 );
-    // Big unwrap with non-zero ISN and low non-zero checkpoint
-    // test credit: Thanawan Atchariyachanvanit
+    // 非零 ISN 且较小非零 checkpoint 下的大偏移量解包
+    // 测试贡献者：Thanawan Atchariyachanvanit
     test_should_be( Wrap32( 0 ).unwrap( Wrap32( 1 ), 1 ), static_cast<uint64_t>( UINT32_MAX ) );
   } catch ( const exception& e ) {
     cerr << e.what() << "\n";

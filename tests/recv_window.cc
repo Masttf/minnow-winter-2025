@@ -94,7 +94,7 @@ int main()
       test.execute( ReadAll { "abcd" } );
     }
 
-    // credit for test: Jared Wasserman + Anonymous
+    // 测试贡献者：Jared Wasserman + Anonymous
     {
       const size_t cap = 4;
       const uint32_t isn = 23452;

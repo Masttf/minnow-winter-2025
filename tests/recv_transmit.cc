@@ -57,7 +57,7 @@ int main()
       test.execute( ReadAll { "abcdefgh" } );
     }
 
-    // Many (arrive/read)s
+    // 多次（到达/读取）交替进行
     {
       TCPReceiverTestHarness test { "transmit 4", 4000 };
       const uint32_t max_block_size = 10;
@@ -80,7 +80,7 @@ int main()
       }
     }
 
-    // Many arrives, one read
+    // 多次到达，一次性读取
     {
       const uint64_t max_block_size = 10;
       const uint64_t n_rounds = 100;

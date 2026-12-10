@@ -5,12 +5,14 @@
 
 using namespace std;
 
-// route_prefix: The "up-to-32-bit" IPv4 address prefix to match the datagram's destination address against
-// prefix_length: For this route to be applicable, how many high-order (most-significant) bits of
-//    the route_prefix will need to match the corresponding bits of the datagram's destination address?
-// next_hop: The IP address of the next hop. Will be empty if the network is directly attached to the router (in
-//    which case, the next hop address should be the datagram's final destination).
-// interface_num: The index of the interface to send the datagram out on.
+/**
+ * @brief 添加一条路由规则
+ *
+ * @param[in] route_prefix 用于与数据报目的地址匹配的“至多 32 位”IPv4 地址前缀
+ * @param[in] prefix_length 使该路由生效时，route_prefix 的高位（最高有效位）需要与数据报目的地址对应位匹配的比特数
+ * @param[in] next_hop 下一跳的 IP 地址；若该网络直连到路由器则为空（此时下一跳地址应为数据报的最终目的地址）
+ * @param[in] interface_num 用于发送该数据报的出站接口索引
+ */
 void Router::add_route( const uint32_t route_prefix,
                         const uint8_t prefix_length,
                         const optional<Address> next_hop,
@@ -23,7 +25,7 @@ void Router::add_route( const uint32_t route_prefix,
   router_table_.push_back(RouterTableItem{route_prefix, prefix_length, next_hop, interface_num});
 }
 
-// Go through all the interfaces, and route every incoming datagram to its proper outgoing interface.
+/** @brief 遍历所有网络接口，将每个收到的数据报路由至合适的出站接口 */
 void Router::route()
 {
   for (auto x: interfaces_) {

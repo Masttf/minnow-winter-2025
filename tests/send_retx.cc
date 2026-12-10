@@ -33,7 +33,7 @@ int main()
       test.execute( ExpectMessage {}.with_no_flags().with_syn( true ).with_payload_size( 0 ).with_seqno( isn ) );
       test.execute( ExpectSeqno { isn + 1 } );
       test.execute( ExpectSeqnosInFlight { 1 } );
-      // Wait twice as long b/c exponential back-off
+      // 由于指数退避，等待两倍时长
       test.execute( Tick { 2 * retx_timeout - 1U } );
       test.execute( ExpectNoSegment {} );
       test.execute( Tick { 1 } );
@@ -111,7 +111,7 @@ int main()
       test.execute( Tick { 1 }.with_max_retx_exceeded( true ) );
     }
 
-    // test credit: Cooper de Nicola
+    // 测试贡献者：Cooper de Nicola
     {
       TCPConfig cfg;
       const Wrap32 isn( rd() );
@@ -119,9 +119,9 @@ int main()
       cfg.isn = isn;
       cfg.rt_timeout = retx_timeout;
 
-      // test that lowest seqno is sent on consecutive resends
+      // 测试连续重传时总是发送最小序列号的报文段
       TCPSenderTestHarness test { "Retx after multiple sends, retx earliest packet", cfg };
-      // syn + syn/ack to increase window size
+      // 通过 SYN 与 SYN/ACK 扩大窗口大小
       test.execute( Push {} );
       test.execute( ExpectMessage {}.with_no_flags().with_syn( true ).with_payload_size( 0 ).with_seqno( isn ) );
       test.execute( ExpectNoSegment {} );
@@ -129,45 +129,45 @@ int main()
       test.execute( AckReceived { Wrap32 { isn + 1 } } );
       test.execute( ExpectSeqnosInFlight { 0 } );
 
-      // segment A. Send
+      // 发送报文段 A
       test.execute( Push { "A" } );
       test.execute( ExpectMessage {}.with_payload_size( 1 ).with_seqno( isn + 1 ) );
       test.execute( ExpectNoSegment {} );
       test.execute( ExpectSeqnosInFlight { 1 } );
 
-      // segment B. Queue.
+      // 报文段 B 入队
       test.execute( Push { "BB" } );
       test.execute( ExpectSeqnosInFlight { 3 } );
 
-      // timeout to queue A. Should send packet A and B, order does not matter
+      // 超时并重传 A。应发送报文段 A 和 B，顺序无关
       test.execute( Tick { retx_timeout }.with_max_retx_exceeded( false ) );
-      test.execute( ExpectMessage {} ); // either A or B
-      test.execute( ExpectMessage {} ); // either A or B
+      test.execute( ExpectMessage {} ); // A 或 B
+      test.execute( ExpectMessage {} ); // A 或 B
       test.execute( ExpectNoSegment {} );
       test.execute( ExpectSeqnosInFlight { 3 } );
       test.execute( ExpectConsecutiveRetransmissions { 1 } );
 
-      // timeout. Should send segment A
+      // 超时。应发送报文段 A
       test.execute( Tick { static_cast<uint64_t>( retx_timeout ) << 1 }.with_max_retx_exceeded( false ) );
       test.execute( ExpectMessage {}.with_payload_size( 1 ).with_seqno( isn + 1 ) );
       test.execute( ExpectNoSegment {} );
       test.execute( ExpectSeqnosInFlight { 3 } );
       test.execute( ExpectConsecutiveRetransmissions { 2 } );
 
-      // continue communications as expected
-      test.execute( AckReceived { Wrap32 { isn + 1 + 1 } } ); // ack A
+      // 按预期继续通信
+      test.execute( AckReceived { Wrap32 { isn + 1 + 1 } } ); // 确认 A
       test.execute( ExpectSeqnosInFlight { 2 } );
-      test.execute( ExpectConsecutiveRetransmissions { 0 } ); // B is still outstanding
+      test.execute( ExpectConsecutiveRetransmissions { 0 } ); // B 仍未确认
       test.execute( Tick { static_cast<uint64_t>( retx_timeout ) }.with_max_retx_exceeded( false ) );
-      test.execute( ExpectMessage {}.with_payload_size( 2 ).with_seqno( isn + 1 + 1 ) ); // packet B
+      test.execute( ExpectMessage {}.with_payload_size( 2 ).with_seqno( isn + 1 + 1 ) ); // 报文段 B
       test.execute( ExpectNoSegment {} );
       test.execute( ExpectConsecutiveRetransmissions { 1 } );
-      test.execute( AckReceived { Wrap32 { isn + 1 + 1 + 2 } } ); // ack B
+      test.execute( AckReceived { Wrap32 { isn + 1 + 1 + 2 } } ); // 确认 B
       test.execute( ExpectSeqnosInFlight { 0 } );
       test.execute( ExpectNoSegment {} );
     }
 
-    // test credit: Kosthi
+    // 测试贡献者：Kosthi
     {
       TCPConfig cfg;
       const Wrap32 isn( rd() );
@@ -187,7 +187,7 @@ int main()
       test.execute( ExpectSeqnosInFlight { 0 } );
       test.execute( Push { "a" } );
       test.execute( ExpectMessage {}.with_no_flags().with_data( "a" ) );
-      test.execute( Tick( 1 ) ); // no timeout, no msg send
+      test.execute( Tick( 1 ) ); // 未超时，不发送消息
       test.execute( ExpectNoSegment {} );
       test.execute( ExpectSeqnosInFlight { 1 } );
       test.execute( Tick( retx_timeout - 1U ) );

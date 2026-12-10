@@ -98,7 +98,7 @@ int main()
       test.execute( ReadAll( "c" ) );
     }
 
-    // test credit: Cooper de Nicola
+    // 测试贡献者：Cooper de Nicola
     {
       ReassemblerTestHarness test { "insert last beyond capacity", 2 };
 
@@ -122,7 +122,7 @@ int main()
       test.execute( IsFinished { true } );
     }
 
-    // test credit: Tanmay Garg and Agam Mohan Singh Bhatia
+    // 测试贡献者：Tanmay Garg 与 Agam Mohan Singh Bhatia
     {
       ReassemblerTestHarness test { "insert last fully beyond capacity + empty string is last", 2 };
 
@@ -147,7 +147,7 @@ int main()
       test.execute( IsFinished { true } );
     }
 
-    // test credit: Parth Sarthi
+    // 测试贡献者：Parth Sarthi
     {
       ReassemblerTestHarness test { "last index exactly fills capacity", 2 };
 
@@ -164,7 +164,7 @@ int main()
       test.execute( IsFinished { true } );
     }
 
-    // test credit: Parth Sarthi
+    // 测试贡献者：Parth Sarthi
     {
       ReassemblerTestHarness test { "last index is unacceptable", 2 };
 
@@ -181,7 +181,7 @@ int main()
       test.execute( IsFinished { false } );
     }
 
-    // test credit: Andy Wang
+    // 测试贡献者：Andy Wang
     {
       ReassemblerTestHarness test { "insert beyond capacity at colossally gigantic index", 3 };
 
@@ -205,7 +205,7 @@ int main()
     }
 
 #if 0
-    // test credit: Riya Ranjan
+    // 测试贡献者：Riya Ranjan
     {
       ReassemblerTestHarness test { "insert beyond capacity at colossally gigantic index II", 4 };
       test.execute( Insert { "", 0 } );
@@ -215,7 +215,7 @@ int main()
     }
 #endif
 
-    // test credit: Andy Wang with Jasraj Yogesh Kripalani
+    // 测试贡献者：Andy Wang 与 Jasraj Yogesh Kripalani
     {
       ReassemblerTestHarness test { "Use full reassembler storage", 10 };
 

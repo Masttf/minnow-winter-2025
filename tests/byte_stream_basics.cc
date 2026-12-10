@@ -91,7 +91,7 @@ int main()
     }
 
 #if 0
-    // test credit: Neal LB
+    // 测试贡献者：Neal LB
     {
       ByteStreamTestHarness test { "okay to push an empty string after close I", 15 };
       test.execute( Close {} );

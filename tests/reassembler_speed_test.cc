@@ -19,7 +19,7 @@ void speed_test( const size_t num_chunks,  // NOLINT(bugprone-easily-swappable-p
                  const size_t random_seed, // NOLINT(bugprone-easily-swappable-parameters)
                  string_view scenario )
 {
-  // Generate the data to be written
+  // 生成待写入的数据
   const string data = [&] {
     default_random_engine rd { random_seed };
     uniform_int_distribution<char> ud;
@@ -30,7 +30,7 @@ void speed_test( const size_t num_chunks,  // NOLINT(bugprone-easily-swappable-p
     return ret;
   }();
 
-  // Split the data into segments before writing
+  // 写入前将数据切分为若干段
   queue<tuple<uint64_t, string, bool>> split_data;
   for ( size_t i = 0; i < data.size(); i += capacity ) {
     size_t chunk_begin = min( i + capacity - 1, data.size() - 1 );

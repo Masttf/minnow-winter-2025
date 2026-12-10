@@ -24,7 +24,7 @@ void bidirectional_stream_copy( Socket& socket, string_view peer_name )
   input.set_blocking( false );
   output.set_blocking( false );
 
-  // rule 1: read from stdin into outbound byte stream
+  // 规则 1：从 stdin 读取数据并写入出站字节流
   eventloop.add_rule(
     "read from stdin into outbound byte stream",
     input,
@@ -49,7 +49,7 @@ void bidirectional_stream_copy( Socket& socket, string_view peer_name )
       inbound.set_error();
     } );
 
-  // rule 2: read from outbound byte stream into socket
+  // 规则 2：从出站字节流读取数据并写入套接字
   eventloop.add_rule(
     "read from outbound byte stream into socket",
     socket,
@@ -74,7 +74,7 @@ void bidirectional_stream_copy( Socket& socket, string_view peer_name )
       inbound.set_error();
     } );
 
-  // rule 3: read from socket into inbound byte stream
+  // 规则 3：从套接字读取数据并写入入站字节流
   eventloop.add_rule(
     "read from socket into inbound byte stream",
     socket,
@@ -99,7 +99,7 @@ void bidirectional_stream_copy( Socket& socket, string_view peer_name )
       inbound.set_error();
     } );
 
-  // rule 4: read from inbound byte stream into stdout
+  // 规则 4：从入站字节流读取数据并写入 stdout
   eventloop.add_rule(
     "read from inbound byte stream into stdout",
     output,
@@ -125,7 +125,7 @@ void bidirectional_stream_copy( Socket& socket, string_view peer_name )
       inbound.set_error();
     } );
 
-  // loop until completion
+  // 循环执行直至完成
   while ( true ) {
     if ( EventLoop::Result::Exit == eventloop.wait_next_event( -1 ) ) {
       return;

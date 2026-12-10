@@ -87,7 +87,7 @@ void Reassembler::insert( uint64_t first_index, string data, bool is_last_substr
     has_last_ = true;
     last_index_ = first_index + data.size(); // 记录最后一个字节之后的位置
   }
-  // wirte
+  // 写入
   while ( !buffer.empty() && buffer.begin()->first == first_unassembled_index_ ) {
     first_unassembled_index_ += buffer.begin()->second.size();
     output_.writer().push( std::move( buffer.begin()->second ) );
@@ -99,8 +99,11 @@ void Reassembler::insert( uint64_t first_index, string data, bool is_last_substr
   }
 }
 
-// How many bytes are stored in the Reassembler itself?
-// This function is for testing only; don't add extra state to support it.
+/**
+ * @brief 返回 Reassembler 内部当前暂存的字节数
+ *
+ * @note 此函数仅用于测试，请勿为此添加额外的成员变量。
+ */
 uint64_t Reassembler::count_bytes_pending() const
 {
   uint64_t ans = 0;

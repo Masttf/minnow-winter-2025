@@ -114,7 +114,7 @@ void throw_timeout( int signal_number )
   if ( signal_number != SIGPROF ) {
     throw runtime_error( "unexpected signal" );
   }
-  // not really kosher in a signal handler, but it's fatal anyway
+  // 在信号处理函数中抛出异常并不太规范，但反正已经是致命错误了
   throw TestException { "the individual test step took longer than 2 seconds (possibly an infinite loop?)" };
 }
 

@@ -36,7 +36,7 @@ int main( int argc __attribute( ( unused ) ), char* argv[] __attribute( ( unused
 {
   try {
     if ( argc <= 0 ) {
-      abort(); // For sticklers: don't try to access argv[0] if argc <= 0.
+      abort(); // 严谨起见：当 argc <= 0 时不尝试访问 argv[0]。
     }
 
     auto args = span( argv, argc );

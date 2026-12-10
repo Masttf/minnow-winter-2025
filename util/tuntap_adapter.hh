@@ -15,29 +15,29 @@ concept TCPDatagramAdapter = requires( T a, TCPMessage seg ) {
   { a.read() } -> std::same_as<std::optional<TCPMessage>>;
 };
 
-//! \brief A FD adapter for IPv4 datagrams read from and written to a TUN device
+/** @brief 用于向 TUN 设备读写 IPv4 数据报的 FD 适配器。 */
 class TCPOverIPv4OverTunFdAdapter : public TCPOverIPv4Adapter
 {
 private:
   TunFD _tun;
 
 public:
-  //! Construct from a TunFD
+  /** @brief 从 TunFD 构造。 */
   explicit TCPOverIPv4OverTunFdAdapter( TunFD&& tun ) : _tun( std::move( tun ) ) {}
 
-  //! Attempts to read and parse an IPv4 datagram containing a TCP segment related to the current connection
+  /** @brief 尝试读取并解析包含与当前连接相关的 TCP 报文段的 IPv4 数据报。 */
   std::optional<TCPMessage> read();
 
-  //! Creates an IPv4 datagram from a TCP segment and writes it to the TUN device
+  /** @brief 将 TCP 报文段封装为 IPv4 数据报并写入 TUN 设备。 */
   void write( const TCPMessage& seg );
 
-  //! Access the underlying TUN device
+  /** @brief 访问底层 TUN 设备。 */
   explicit operator TunFD&() { return _tun; }
 
-  //! Access the underlying TUN device
+  /** @brief 访问底层 TUN 设备。 */
   explicit operator const TunFD&() const { return _tun; }
 
-  //! Access underlying file descriptor
+  /** @brief 访问底层文件描述符。 */
   FileDescriptor& fd() { return _tun; }
 };
 

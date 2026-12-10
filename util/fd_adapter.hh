@@ -2,34 +2,44 @@
 
 #include "tcp_config.hh"
 
-//! \brief Basic functionality for file descriptor adaptors
-//! \details See TCPOverIPv4OverTunFdAdapter for more information.
+/**
+ * @brief 文件描述符适配器的基础功能
+ * @details 更多信息参见 TCPOverIPv4OverTunFdAdapter。
+ */
 class FdAdapterBase
 {
 private:
-  FdAdapterConfig _cfg {}; //!< Configuration values
-  bool _listen = false;    //!< Is the connected TCP FSM in listen state?
+  FdAdapterConfig _cfg {}; /**< 配置值 */
+  bool _listen = false;    /**< 所连接的 TCP FSM 是否处于监听状态？ */
 
 protected:
   FdAdapterConfig& config_mutable() { return _cfg; }
 
 public:
-  //! \brief Set the listening flag
-  //! \param[in] l is the new value for the flag
+  /**
+   * @brief 设置监听标志
+   * @param[in] l 标志的新值
+   */
   void set_listening( const bool l ) { _listen = l; }
 
-  //! \brief Get the listening flag
-  //! \returns whether the FdAdapter is listening for a new connection
+  /**
+   * @brief 获取监听标志
+   * @return FdAdapter 是否正在监听新连接
+   */
   bool listening() const { return _listen; }
 
-  //! \brief Get the current configuration
-  //! \returns a const reference
+  /**
+   * @brief 获取当前配置
+   * @return 常量引用
+   */
   const FdAdapterConfig& config() const { return _cfg; }
 
-  //! \brief Get the current configuration (mutable)
-  //! \returns a mutable reference
+  /**
+   * @brief 获取当前配置（可变）
+   * @return 可变引用
+   */
   FdAdapterConfig& config_mut() { return _cfg; }
 
-  //! Called periodically when time elapses
+  /** @brief 随时间推移周期性调用 */
   void tick( const size_t unused [[maybe_unused]] ) {}
 };

@@ -64,7 +64,7 @@ int main()
       test.execute( IsFinished { false } );
     }
 
-    // credit: Joshua Dong
+    // 贡献者：Joshua Dong
     {
       ReassemblerTestHarness test { "insert a after 'first unacceptable'", 1 };
 
@@ -85,7 +85,7 @@ int main()
       test.execute( IsFinished { false } );
     }
 
-    // credit: iberny
+    // 贡献者：iberny
     {
       ReassemblerTestHarness test { "stream ends first I", 1000 };
 

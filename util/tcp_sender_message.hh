@@ -4,24 +4,22 @@
 
 #include <string>
 
-/*
- * The TCPSenderMessage structure contains the information sent from a TCP sender to its receiver.
+/**
+ * @brief 包含从 TCP 发送方发送给接收方的信息
  *
- * It contains five fields:
+ * 该结构体包含五个字段：
  *
- * 1) The sequence number (seqno) of the beginning of the segment. If the SYN flag is set, this is the
- *    sequence number of the SYN flag. Otherwise, it's the sequence number of the beginning of the payload.
+ * 1) 报文段起始位置的序列号（seqno）：若 SYN 标志置位，则这是 SYN 标志的序列号；
+ *    否则，这是载荷起始位置的序列号。
  *
- * 2) The SYN flag. If set, this segment is the beginning of the byte stream, and the seqno field
- *    contains the Initial Sequence Number (ISN) -- the zero point.
+ * 2) SYN 标志：若置位，表示该报文段是字节流的起始，且 seqno 字段包含初始序列号（ISN），即零点。
  *
- * 3) The payload: a substring (possibly empty) of the byte stream.
+ * 3) 载荷（payload）：字节流的一个子串（可能为空）。
  *
- * 4) The FIN flag. If set, the payload represents the ending of the byte stream.
+ * 4) FIN 标志：若置位，表示该载荷代表字节流的结束。
  *
- * 5) The RST (reset) flag. If set, the stream has suffered an error and the connection should be aborted.
+ * 5) RST（重置）标志：若置位，表示流发生了错误，应中止连接。
  */
-
 struct TCPSenderMessage
 {
   Wrap32 seqno { 0 };
@@ -32,6 +30,6 @@ struct TCPSenderMessage
 
   bool RST {};
 
-  // How many sequence numbers does this segment use?
+  /** @brief 返回该报文段占用的序列号数量 */
   size_t sequence_length() const { return SYN + payload.size() + FIN; }
 };

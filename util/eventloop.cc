@@ -81,7 +81,7 @@ void EventLoop::RuleHandle::cancel()
 // NOLINTBEGIN(*-signed-bitwise)
 EventLoop::Result EventLoop::wait_next_event( const int timeout_ms )
 {
-  // first, handle the non-file-descriptor-related rules
+  // 首先处理与文件描述符无关的规则
   {
     for ( auto it = _non_fd_rules.begin(); it != _non_fd_rules.end(); ) {
       auto& this_rule = **it;
@@ -105,32 +105,32 @@ EventLoop::Result EventLoop::wait_next_event( const int timeout_ms )
       }
 
       if ( rule_fired ) {
-        return Result::Success; /* only serve one rule on each iteration */
+        return Result::Success; /* 每次迭代仅服务一条规则 */
       }
 
       ++it;
     }
   }
 
-  // now the file-descriptor-related rules. poll any "interested" file descriptors
+  // 接下来处理与文件描述符相关的规则：轮询所有“感兴趣”的文件描述符
   vector<pollfd> pollfds {};
   pollfds.reserve( _fd_rules.size() );
   bool something_to_poll = false;
 
-  // set up the pollfd for each rule
-  for ( auto it = _fd_rules.begin(); it != _fd_rules.end(); ) { // NOTE: it gets erased or incremented in loop body
+  // 为每条规则准备 pollfd
+  for ( auto it = _fd_rules.begin(); it != _fd_rules.end(); ) { // 注意：迭代器 it 会在循环体中被删除或递增
     auto& this_rule = **it;
 
     if ( this_rule.cancel_requested ) {
       //      this_rule.cancel();
-      //      if rule is cancelled externally, no need to call the cancellation callback
-      //      this makes it easier to cancel rules and delete captured objects right away
+      //      如果规则由外部取消，无需调用取消回调，
+      //      这样便于取消规则后立即销毁捕获的对象
       it = _fd_rules.erase( it );
       continue;
     }
 
     if ( this_rule.direction == Direction::In && this_rule.fd.eof() ) {
-      // no more reading on this rule, it's reached eof
+      // 该规则已到达 EOF，不再进行读取
       this_rule.cancel();
       it = _fd_rules.erase( it );
       continue;
@@ -148,29 +148,29 @@ EventLoop::Result EventLoop::wait_next_event( const int timeout_ms )
                            0 } );
       something_to_poll = true;
     } else {
-      pollfds.push_back( { this_rule.fd.fd_num(), 0, 0 } ); // placeholder --- we still want errors
+      pollfds.push_back( { this_rule.fd.fd_num(), 0, 0 } ); // 占位项——我们仍需捕获错误事件
     }
     ++it;
   }
 
-  // quit if there is nothing left to poll
+  // 若已无任何可轮询项，则退出
   if ( not something_to_poll ) {
     return Result::Exit;
   }
 
-  // call poll -- wait until one of the fds satisfies one of the rules (writeable/readable)
+  // 调用 poll——等待直到某个 fd 满足某条规则（可读或可写）
   if ( 0 == CheckSystemCall( "poll", ::poll( pollfds.data(), pollfds.size(), timeout_ms ) ) ) {
     return Result::Timeout;
   }
 
-  // go through the poll results
+  // 遍历 poll 的返回结果
   for ( auto [it, idx] = make_pair( _fd_rules.begin(), static_cast<size_t>( 0 ) ); it != _fd_rules.end(); ++idx ) {
     const auto& this_pollfd = pollfds.at( idx );
     auto& this_rule = **it;
 
     const auto poll_error = static_cast<bool>( this_pollfd.revents & ( POLLERR | POLLNVAL ) );
     if ( poll_error ) {
-      /* see if fd is a socket */
+      /* 检查 fd 是否为套接字 */
       int socket_error = 0;
       socklen_t optlen = sizeof( socket_error );
       const int ret = getsockopt( this_rule.fd.fd_num(), SOL_SOCKET, SO_ERROR, &socket_error, &optlen );
@@ -195,17 +195,17 @@ EventLoop::Result EventLoop::wait_next_event( const int timeout_ms )
     const auto poll_ready = static_cast<bool>( this_pollfd.revents & this_pollfd.events );
     const auto poll_hup = static_cast<bool>( this_pollfd.revents & POLLHUP );
     if ( poll_hup && ( ( this_pollfd.events && !poll_ready ) or ( this_rule.direction == Direction::Out ) ) ) {
-      // if we asked for the status, and the _only_ condition was a hangup, this FD is defunct:
-      //   - if it was POLLIN and nothing is readable, no more will ever be readable
-      //   - if it was POLLOUT, it will not be writable again
-      // additionally, consider FD defunct if rule will only query for Direction::Out
+      // 如果我们请求了状态检测，但唯一发生的事件是挂断（hangup），则该 FD 已失效：
+      //   - 若请求的是 POLLIN 且无可读取内容，则今后也不会再有可读内容
+      //   - 若请求的是 POLLOUT，则它不会再变为可写
+      // 此外，如果规则仅查询 Direction::Out，也认为该 FD 已失效
       this_rule.cancel();
       it = _fd_rules.erase( it );
       continue;
     }
 
     if ( poll_ready ) {
-      // we only want to call callback if revents includes the event we asked for
+      // 仅当 revents 包含我们请求的事件时才调用回调
       const auto count_before = this_rule.service_count();
       this_rule.callback();
 
@@ -215,10 +215,10 @@ EventLoop::Result EventLoop::wait_next_event( const int timeout_ms )
                              + "\" did not read/write fd and is still interested" );
       }
 
-      return Result::Success; /* only serve one rule on each iteration */
+      return Result::Success; /* 每次迭代仅服务一条规则 */
     }
 
-    ++it; // if we got here, it means we didn't call _fd_rules.erase()
+    ++it; // 执行到此处说明未调用 _fd_rules.erase()
   }
 
   return Result::Success;

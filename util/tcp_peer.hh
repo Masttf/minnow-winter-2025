@@ -23,10 +23,13 @@ public:
   Writer& outbound_writer() { return sender_.writer(); }
   Reader& inbound_reader() { return receiver_.reader(); }
 
-  /* Type of the `transmit` function that the push and tick methods can use to send messages */
+  /** @brief push 和 tick 方法用于发送消息的 `transmit` 函数类型 */
   using TransmitFunction = std::function<void( TCPMessage )>;
 
-  /* Passthrough methods */
+  /**
+   * @name 透传方法
+   * @{
+   */
   void push( const TransmitFunction& transmit ) { sender_.push( make_send( transmit ) ); }
   void tick( uint64_t t, const TransmitFunction& transmit )
   {
@@ -34,8 +37,9 @@ public:
     sender_.tick( t, make_send( transmit ) );
   }
   bool has_ackno() const { return receiver_.send().ackno.has_value(); }
+  /** @} */
 
-  /* Is the peer still active? */
+  /** @brief 对端是否仍处于活动状态？ */
   bool active() const
   {
     const bool any_errors = receiver_.reader().has_error() or sender_.writer().has_error();
@@ -53,38 +57,42 @@ public:
       return;
     }
 
-    // Record time in case this peer has to linger after streams finish.
+    // 记录时间，以便在流结束后需要驻留（linger）时使用。
     time_of_last_receipt_ = cumulative_time_;
 
-    // If SenderMessage occupies a sequence number, make sure to reply.
+    // 若 SenderMessage 占用了序列号，确保进行回复。
     need_send_ |= ( msg.sender->sequence_length() > 0 );
 
-    // If SenderMessage is a "keep-alive" (with intentionally invalid seqno), make sure to reply.
-    // (N.B. orthodox TCP rules require a reply on any unacceptable segment.)
+    // 若 SenderMessage 为“保活（keep-alive）”报文（带有故意构造的无效 seqno），确保进行回复。
+    // （注：标准 TCP 规则要求对任何不可接受的报文段都进行回复。）
     const auto our_ackno = receiver_.send().ackno;
     need_send_ |= ( our_ackno.has_value() and msg.sender->seqno + 1 == our_ackno.value() );
 
-    // Give incoming TCPSenderMessage to receiver.
+    // 将收到的 TCPSenderMessage 交给接收方。
     receiver_.receive( std::move( msg.sender ) );
 
-    // Give incoming TCPReceiverMessage to sender.
+    // 将收到的 TCPReceiverMessage 交给发送方。
     sender_.receive( msg.receiver );
 
-    // Send reply if needed.
+    // 如有需要，发送回复。
     push( transmit );
     if ( need_send_ ) {
       send( sender_.make_empty_message(), transmit );
     }
 
-    // Did the inbound stream finish before the outbound stream? If so, no need to linger after streams finish.
+    // 入站流是否在出站流之前结束？若是，则流结束后无需驻留（linger）。
     if ( receiver_.writer().is_closed() and not std::as_const( sender_ ).reader().is_finished() ) {
       linger_after_streams_finish_ = false;
     }
   }
 
-  // Testing interface
+  /**
+   * @name 测试接口
+   * @{
+   */
   const TCPReceiver& receiver() const { return receiver_; }
   const TCPSender& sender() const { return sender_; }
+  /** @} */
 
 private:
   TCPConfig cfg_;
@@ -99,7 +107,7 @@ private:
     need_send_ = false;
   }
 
-  bool linger_after_streams_finish_ { true }; // one peer may need to linger to make sure all closure conditions met
+  bool linger_after_streams_finish_ { true }; /**< 某一方对端可能需要驻留（linger），以确保满足所有关闭条件 */
   uint64_t cumulative_time_ {};
   uint64_t time_of_last_receipt_ {};
 };

@@ -6,17 +6,21 @@
 #include "tcp_sender_message.hh"
 #include "udinfo.hh"
 
-// A TCPMessage (a concept used only in CS144) models the full
-// messages sent between TCP endpoints, omitting the multiplexing
-// information and checksum.
+/**
+ * @brief TCPMessage（仅在 CS144 中使用的概念）用于建模在 TCP 端点之间发送的完整消息，
+ * 省略了多路复用信息和校验和。
+ */
 struct TCPMessage
 {
   Ref<TCPSenderMessage> sender {};
   Ref<TCPReceiverMessage> receiver {};
 };
 
-// A TCPSegment represents a complete (STD 7 / RFC 9293) TCP segment.
-// It includes a TCPMessage plus the UDP-like information included in the TCP header.
+/**
+ * @brief TCPSegment 表示一个完整的（STD 7 / RFC 9293）TCP 报文段。
+ *
+ * 它包含一个 TCPMessage 以及 TCP 头部中类似 UDP 的信息。
+ */
 struct TCPSegment
 {
   TCPMessage message {};
@@ -27,8 +31,8 @@ struct TCPSegment
 
   void compute_checksum( uint32_t datagram_layer_pseudo_checksum );
 
-  static constexpr uint8_t HEADER_LENGTH = 20; // TCP header length, not including options
+  static constexpr uint8_t HEADER_LENGTH = 20; /**< 不含选项的 TCP 头部长度 */
 
-  // Return a string containing a summary in human-readable format
+  /** @brief 返回人类可读格式的摘要字符串 */
   std::string to_string() const;
 };

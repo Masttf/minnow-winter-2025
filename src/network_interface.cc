@@ -9,8 +9,10 @@
 
 using namespace std;
 
-//! \param[in] ethernet_address Ethernet (what ARP calls "hardware") address of the interface
-//! \param[in] ip_address IP (what ARP calls "protocol") address of the interface
+/**
+ * @param[in] ethernet_address 接口的以太网地址（ARP 中称为“硬件”地址）
+ * @param[in] ip_address 接口的 IP 地址（ARP 中称为“协议”地址）
+ */
 NetworkInterface::NetworkInterface( string_view name,
                                     shared_ptr<OutputPort> port,
                                     const EthernetAddress& ethernet_address,
@@ -37,10 +39,11 @@ EthernetFrame NetworkInterface::make_eth_frame_for_ip(EthernetAddress dst, const
     return frame;
   }
 
-//! \param[in] dgram the IPv4 datagram to be sent
-//! \param[in] next_hop the IP address of the interface to send it to (typically a router or default gateway, but
-//! may also be another host if directly connected to the same network as the destination) Note: the Address type
-//! can be converted to a uint32_t (raw 32-bit IP address) by using the Address::ipv4_numeric() method.
+/**
+ * @param[in] dgram 待发送的 IPv4 数据报
+ * @param[in] next_hop 目标接口的 IP 地址（通常是路由器或默认网关；若与目的地直连同一网络，也可能是另一台主机）
+ * @note 可通过 Address::ipv4_numeric() 方法将 Address 类型转换为 uint32_t（原始 32 位 IP 地址）。
+ */
 void NetworkInterface::send_datagram( const InternetDatagram& dgram, const Address& next_hop )
 {
   uint32_t dst_ip = next_hop.ipv4_numeric();
@@ -75,7 +78,7 @@ void NetworkInterface::send_datagram( const InternetDatagram& dgram, const Addre
   }
 }
 
-//! \param[in] frame the incoming Ethernet frame
+/** @param[in] frame 收到的以太网帧 */
 void NetworkInterface::recv_frame( EthernetFrame frame )
 {
   //忽略任何不是发往该网络接口的帧
@@ -148,7 +151,7 @@ void NetworkInterface::recv_frame( EthernetFrame frame )
   }
 }
 
-//! \param[in] ms_since_last_tick the number of milliseconds since the last call to this method
+/** @param[in] ms_since_last_tick 距离上次调用该方法经过的毫秒数 */
 void NetworkInterface::tick( const size_t ms_since_last_tick )
 {
   {

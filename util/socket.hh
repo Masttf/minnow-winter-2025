@@ -6,109 +6,115 @@
 #include <functional>
 #include <sys/socket.h>
 
-//! \brief Base class for network sockets (TCP, UDP, etc.)
-//! \details Socket is generally used via a subclass. See TCPSocket and UDPSocket for usage examples.
+/**
+ * @brief 网络套接字（TCP、UDP 等）的基类。
+ *
+ * Socket 通常通过子类使用。使用示例请参见 TCPSocket 和 UDPSocket。
+ */
 class Socket : public FileDescriptor
 {
 private:
-  //! Get the local or peer address the socket is connected to
+  /** @brief 获取套接字的本地地址或所连接的对端地址。 */
   Address get_address( const std::string& name_of_function,
                        const std::function<int( int, sockaddr*, socklen_t* )>& function ) const;
 
 protected:
-  //! Construct via [socket(2)](\ref man2::socket)
+  /** @brief 通过 [socket(2)](@ref man2::socket) 构造套接字。 */
   Socket( int domain, int type, int protocol = 0 );
 
-  //! Construct from a file descriptor.
+  /** @brief 从已有的文件描述符构造套接字。 */
   Socket( FileDescriptor&& fd, int domain, int type, int protocol = 0 );
 
-  //! Wrapper around [getsockopt(2)](\ref man2::getsockopt)
+  /** @brief 对 [getsockopt(2)](@ref man2::getsockopt) 的封装。 */
   template<typename option_type>
   socklen_t getsockopt( int level, int option, option_type& option_value ) const;
 
-  //! Wrappers around [setsockopt(2)](\ref man2::setsockopt)
+  /** @brief 对 [setsockopt(2)](@ref man2::setsockopt) 的封装。 */
   template<typename option_type>
   void setsockopt( int level, int option, const option_type& option_value );
 
   void setsockopt( int level, int option, std::string_view option_val );
 
 public:
-  //! Bind a socket to a specified address with [bind(2)](\ref man2::bind), usually for listen/accept
+  /** @brief 使用 [bind(2)](@ref man2::bind) 将套接字绑定到指定地址（通常用于 listen/accept）。 */
   void bind( const Address& address );
 
-  //! Bind a socket to a specified device
+  /** @brief 将套接字绑定到指定的网络设备。 */
   void bind_to_device( std::string_view device_name );
 
-  //! Connect a socket to a specified peer address with [connect(2)](\ref man2::connect)
+  /** @brief 使用 [connect(2)](@ref man2::connect) 将套接字连接到指定的对端地址。 */
   void connect( const Address& address );
 
-  //! Shut down a socket via [shutdown(2)](\ref man2::shutdown)
+  /** @brief 通过 [shutdown(2)](@ref man2::shutdown) 关闭套接字的读/写通道。 */
   void shutdown( int how );
 
-  //! Get local address of socket with [getsockname(2)](\ref man2::getsockname)
+  /** @brief 使用 [getsockname(2)](@ref man2::getsockname) 获取套接字的本地地址。 */
   Address local_address() const;
-  //! Get peer address of socket with [getpeername(2)](\ref man2::getpeername)
+  /** @brief 使用 [getpeername(2)](@ref man2::getpeername) 获取套接字的对端地址。 */
   Address peer_address() const;
 
-  //! Allow local address to be reused sooner via [SO_REUSEADDR](\ref man7::socket)
+  /** @brief 通过 [SO_REUSEADDR](@ref man7::socket) 允许更快地复用本地地址。 */
   void set_reuseaddr();
 
-  //! Check for errors (will be seen on non-blocking sockets)
+  /** @brief 检查套接字错误（常见于非阻塞套接字）。 */
   void throw_if_error() const;
 };
 
 class DatagramSocket : public Socket
 {
 public:
-  //! Receive a datagram and the Address of its sender
+  /** @brief 接收一个数据报以及发送方的 Address。 */
   void recv( Address& source_address, std::string& payload );
 
-  //! Send a datagram to specified Address
+  /** @brief 向指定的 Address 发送一个数据报。 */
   void sendto( const Address& destination, std::string_view payload );
 
-  //! Send datagram to the socket's connected address (must call connect() first)
+  /** @brief 向套接字已连接的地址发送数据报（必须先调用 connect()）。 */
   void send( std::string_view payload );
 
 protected:
   DatagramSocket( int domain, int type, int protocol = 0 ) : Socket( domain, type, protocol ) {}
 
-  //! Construct from a file descriptor.
+  /** @brief 从已有的文件描述符构造数据报套接字。 */
   DatagramSocket( FileDescriptor&& fd, int domain, int type, int protocol = 0 )
     : Socket( std::move( fd ), domain, type, protocol )
   {}
 };
 
-//! A wrapper around [UDP sockets](\ref man7::udp)
+/** @brief 对 [UDP 套接字](@ref man7::udp) 的封装。 */
 class UDPSocket : public DatagramSocket
 {
-  //! \param[in] fd is the FileDescriptor from which to construct
+  /** @param[in] fd 用于构造套接字的 FileDescriptor */
   explicit UDPSocket( FileDescriptor&& fd ) : DatagramSocket( std::move( fd ), AF_INET, SOCK_DGRAM ) {}
 
 public:
-  //! Default: construct an unbound, unconnected UDP socket
+  /** @brief 默认构造函数：构造一个未绑定、未连接的 UDP 套接字。 */
   UDPSocket() : DatagramSocket( AF_INET, SOCK_DGRAM ) {}
 };
 
-//! A wrapper around [TCP sockets](\ref man7::tcp)
+/** @brief 对 [TCP 套接字](@ref man7::tcp) 的封装。 */
 class TCPSocket : public Socket
 {
 private:
-  //! \brief Construct from FileDescriptor (used by accept())
-  //! \param[in] fd is the FileDescriptor from which to construct
+  /**
+   * @brief 从 FileDescriptor 构造 TCP 套接字（供 accept() 使用）
+   *
+   * @param[in] fd 用于构造套接字的 FileDescriptor
+   */
   explicit TCPSocket( FileDescriptor&& fd ) : Socket( std::move( fd ), AF_INET, SOCK_STREAM, IPPROTO_TCP ) {}
 
 public:
-  //! Default: construct an unbound, unconnected TCP socket
+  /** @brief 默认构造函数：构造一个未绑定、未连接的 TCP 套接字。 */
   TCPSocket() : Socket( AF_INET, SOCK_STREAM ) {}
 
-  //! Mark a socket as listening for incoming connections
+  /** @brief 将套接字标记为监听传入连接。 */
   void listen( int backlog = 16 );
 
-  //! Accept a new incoming connection
+  /** @brief 接受一个新的传入连接。 */
   TCPSocket accept();
 };
 
-//! A wrapper around [packet sockets](\ref man7:packet)
+/** @brief 对 [分组套接字](@ref man7:packet) 的封装。 */
 class PacketSocket : public DatagramSocket
 {
 public:
@@ -117,21 +123,21 @@ public:
   void set_promiscuous();
 };
 
-//! A wrapper around [Unix-domain stream sockets](\ref man7::unix)
+/** @brief 对 [Unix 域流套接字](@ref man7::unix) 的封装。 */
 class LocalStreamSocket : public Socket
 {
 public:
-  //! Construct from a file descriptor
+  /** @brief 从已有的文件描述符构造本地流套接字。 */
   explicit LocalStreamSocket( FileDescriptor&& fd ) : Socket( std::move( fd ), AF_UNIX, SOCK_STREAM ) {}
 };
 
-//! A wrapper around [Unix-domain datagram sockets](\ref man7::unix)
+/** @brief 对 [Unix 域数据报套接字](@ref man7::unix) 的封装。 */
 class LocalDatagramSocket : public DatagramSocket
 {
-  //! \param[in] fd is the FileDescriptor from which to construct
+  /** @param[in] fd 用于构造套接字的 FileDescriptor */
   explicit LocalDatagramSocket( FileDescriptor&& fd ) : DatagramSocket( std::move( fd ), AF_UNIX, SOCK_DGRAM ) {}
 
 public:
-  //! Default: construct an unbound, unconnected socket
+  /** @brief 默认构造函数：构造一个未绑定、未连接的套接字。 */
   LocalDatagramSocket() : DatagramSocket( AF_UNIX, SOCK_DGRAM ) {}
 };

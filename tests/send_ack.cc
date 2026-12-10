@@ -54,7 +54,7 @@ int main()
       test.execute( HasError { false } );
     }
 
-    // credit for test: Jared Wasserman (2020)
+    // 测试贡献者：Jared Wasserman (2020)
     {
       TCPConfig cfg;
       const Wrap32 isn( rd() );

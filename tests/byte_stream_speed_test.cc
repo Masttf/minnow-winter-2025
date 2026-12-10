@@ -18,7 +18,7 @@ double speed_test( fstream& debug_output,
                    const size_t write_size,  // NOLINT(bugprone-easily-swappable-parameters)
                    const size_t read_size )  // NOLINT(bugprone-easily-swappable-parameters)
 {
-  // Generate the data to be written
+  // 生成待写入的数据
   const string data = [&random_seed, &input_len] {
     default_random_engine rd { random_seed };
     uniform_int_distribution<char> ud;
@@ -29,7 +29,7 @@ double speed_test( fstream& debug_output,
     return ret;
   }();
 
-  // Split the data into segments before writing
+  // 写入前将数据切分为若干段
   queue<string> split_data;
   for ( size_t i = 0; i < data.size(); i += write_size ) {
     split_data.emplace( data.substr( i, write_size ) );

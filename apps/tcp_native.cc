@@ -17,7 +17,7 @@ int main( int argc, char** argv )
 {
   try {
     if ( argc <= 0 ) {
-      abort(); // For sticklers: don't try to access argv[0] if argc <= 0.
+      abort(); // 严谨起见：当 argc <= 0 时不尝试访问 argv[0]。
     }
 
     auto args = span( argv, argc );
@@ -29,13 +29,13 @@ int main( int argc, char** argv )
       return EXIT_FAILURE;
     }
 
-    // in client mode, connect; in server mode, accept exactly one connection
+    // 客户端模式下发起连接；服务端模式下仅接受一个连接
     auto socket = [&] {
       if ( server_mode ) {
-        TCPSocket listening_socket;                    // create a TCP socket
-        listening_socket.set_reuseaddr();              // reuse the server's address as soon as the program quits
-        listening_socket.bind( { args[2], args[3] } ); // bind to specified address
-        listening_socket.listen();                     // mark the socket as listening for incoming connections
+        TCPSocket listening_socket;                    // 创建一个 TCP 套接字
+        listening_socket.set_reuseaddr();              // 程序退出后立即复用服务端地址
+        listening_socket.bind( { args[2], args[3] } ); // 绑定到指定地址
+        listening_socket.listen();                     // 将套接字标记为监听传入连接
         cerr << "DEBUG: Listening for incoming connection...\n";
         TCPSocket connected_socket = listening_socket.accept();
         cerr << "DEBUG: New connection from " << connected_socket.peer_address().to_string() << ".\n";

@@ -34,7 +34,7 @@ T FileDescriptor::CheckSystemCall( string_view s_attempt, T return_value ) const
   return internal_fd_->CheckSystemCall( s_attempt, return_value );
 }
 
-// fd is the file descriptor number returned by [open(2)](\ref man2::open) or similar
+/** @param[in] fd 由 [open(2)](@ref man2::open) 或类似系统调用返回的文件描述符编号 */
 FileDescriptor::FDWrapper::FDWrapper( int fd ) : fd_( fd )
 {
   if ( fd < 0 ) {
@@ -59,25 +59,25 @@ FileDescriptor::FDWrapper::~FDWrapper()
     }
     close();
   } catch ( const exception& e ) {
-    // don't throw an exception from the destructor
+    // 不要从析构函数中抛出异常
     cerr << "Exception destructing FDWrapper: " << e.what() << "\n";
   }
 }
 
-// fd is the file descriptor number returned by [open(2)](\ref man2::open) or similar
+/** @param[in] fd 由 [open(2)](@ref man2::open) 或类似系统调用返回的文件描述符编号 */
 FileDescriptor::FileDescriptor( int fd ) : internal_fd_( make_shared<FDWrapper>( fd ) ) {}
 
-// Private constructor used by duplicate()
+/** @brief 供 duplicate() 使用的私有构造函数。 */
 FileDescriptor::FileDescriptor( shared_ptr<FDWrapper> other_shared_ptr ) : internal_fd_( move( other_shared_ptr ) )
 {}
 
-// returns a copy of this FileDescriptor
+/** @return 当前 FileDescriptor 的一份副本 */
 FileDescriptor FileDescriptor::duplicate() const
 {
   return FileDescriptor { internal_fd_ };
 }
 
-// buffer is the string to be read into
+/** @param[out] buffer 用于接收读取数据的字符串缓冲区 */
 void FileDescriptor::read( string& buffer )
 {
   if ( buffer.empty() ) {

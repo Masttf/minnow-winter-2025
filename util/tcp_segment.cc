@@ -7,11 +7,11 @@
 
 using namespace std;
 
-static_assert( !( TCPSegment::HEADER_LENGTH & 0x03 ) ); // header length must be divisible by 4
+static_assert( !( TCPSegment::HEADER_LENGTH & 0x03 ) ); // 头部长度必须能被 4 整除
 
 void TCPSegment::parse( Parser& parser, uint32_t datagram_layer_pseudo_checksum )
 {
-  /* verify checksum */
+  /* 校验校验和 */
   InternetChecksum check { datagram_layer_pseudo_checksum };
   check.add( parser.buffer() );
   if ( check.value() ) {
@@ -35,9 +35,9 @@ void TCPSegment::parse( Parser& parser, uint32_t datagram_layer_pseudo_checksum 
   parser.integer( octet );
   const uint8_t data_offset = octet >> 4;
 
-  parser.integer( octet ); // flags
+  parser.integer( octet ); // 标志位
   if ( not( octet & 0b0001'0000 ) ) {
-    message.receiver->ackno.reset(); // no ACK
+    message.receiver->ackno.reset(); // 无 ACK
   }
 
   message.sender->RST = message.receiver->RST = octet & 0b0000'0100;
@@ -46,9 +46,9 @@ void TCPSegment::parse( Parser& parser, uint32_t datagram_layer_pseudo_checksum 
 
   parser.integer( message.receiver->window_size );
   parser.integer( udinfo.cksum );
-  parser.integer( raw16 ); // urgent pointer
+  parser.integer( raw16 ); // 紧急指针
 
-  // skip any options or anything extra in the header
+  // 跳过头部中的任何选项或额外数据
   if ( data_offset < ( HEADER_LENGTH >> 2 ) ) {
     parser.set_error();
     return;
@@ -70,14 +70,14 @@ void TCPSegment::serialize( Serializer& serializer ) const
   serializer.integer( udinfo.dst_port );
   serializer.integer( Wrap32Serializable { message.sender->seqno }.raw_value() );
   serializer.integer( Wrap32Serializable { message.receiver->ackno.value_or( Wrap32 { 0 } ) }.raw_value() );
-  serializer.integer( uint8_t { ( HEADER_LENGTH >> 2 ) << 4 } ); // data offset
+  serializer.integer( uint8_t { ( HEADER_LENGTH >> 2 ) << 4 } ); // 数据偏移
   const bool reset = message.sender->RST or message.receiver->RST;
   const uint8_t flags = ( message.receiver->ackno.has_value() ? 0b0001'0000U : 0 ) | ( reset ? 0b0000'0100U : 0 )
                         | ( message.sender->SYN ? 0b0000'0010U : 0 ) | ( message.sender->FIN ? 0b0000'0001U : 0 );
   serializer.integer( flags );
   serializer.integer( message.receiver->window_size );
   serializer.integer( udinfo.cksum );
-  serializer.integer( uint16_t { 0 } ); // urgent pointer
+  serializer.integer( uint16_t { 0 } ); // 紧急指针
   serializer.buffer( message.sender->payload );
 }
 

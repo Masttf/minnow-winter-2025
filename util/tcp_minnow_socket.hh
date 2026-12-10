@@ -12,112 +12,115 @@
 #include <optional>
 #include <thread>
 
-//! Multithreaded wrapper around TCPPeer that approximates the Unix sockets API
+/** @brief 对 TCPPeer 的多线程封装，提供类似 Unix 套接字 API 的接口。 */
 template<TCPDatagramAdapter AdaptT>
 class TCPMinnowSocket : public LocalStreamSocket
 {
 public:
-  //! Construct from the interface that the TCPPeer thread will use to read and write datagrams
+  /** @brief 使用供 TCPPeer 线程读写数据报的接口进行构造。 */
   explicit TCPMinnowSocket( AdaptT&& datagram_interface );
 
-  //! Close socket, and wait for TCPPeer to finish
-  //! \note Calling this function is only advisable if the socket has reached EOF,
-  //! or else may wait foreever for remote peer to close the TCP connection.
+  /**
+   * @brief 关闭套接字，并等待 TCPPeer 结束。
+   *
+   * @note 建议仅在套接字已到达 EOF 时调用此函数，否则可能会无限期等待对端关闭 TCP 连接。
+   */
   void wait_until_closed();
 
-  //! Connect using the specified configurations; blocks until connect succeeds or fails
+  /** @brief 使用指定配置发起连接；阻塞直至连接成功或失败。 */
   void connect( const TCPConfig& c_tcp, const FdAdapterConfig& c_ad );
 
-  //! Listen and accept using the specified configurations; blocks until accept succeeds or fails
+  /** @brief 使用指定配置监听并接受连接；阻塞直至接受成功或失败。 */
   void listen_and_accept( const TCPConfig& c_tcp, const FdAdapterConfig& c_ad );
 
-  //! When a connected socket is destructed, it will send a RST
+  /** @brief 当已连接的套接字析构时，将发送一个 RST。 */
   ~TCPMinnowSocket();
 
-  //! \name
-  //! This object cannot be safely moved or copied, since it is in use by two threads simultaneously
-
-  //!@{
+  /**
+   * @name 禁用拷贝与移动
+   * 由于该对象同时由两个线程使用，因此无法安全地移动或拷贝。
+   * @{
+   */
   TCPMinnowSocket( const TCPMinnowSocket& ) = delete;
   TCPMinnowSocket( TCPMinnowSocket&& ) = delete;
   TCPMinnowSocket& operator=( const TCPMinnowSocket& ) = delete;
   TCPMinnowSocket& operator=( TCPMinnowSocket&& ) = delete;
-  //!@}
+  /** @} */
 
-  //! \name
-  //! Some methods of the parent Socket wouldn't work as expected on the TCP socket, so delete them
-
-  //!@{
+  /**
+   * @name 删除不适用的父类方法
+   * 父类 Socket 的部分方法在 TCP 套接字上无法按预期工作，因此将其删除。
+   * @{
+   */
   void bind( const Address& address ) = delete;
   Address local_address() const = delete;
   void set_reuseaddr() = delete;
-  //!@}
+  /** @} */
 
-  // Return peer address from underlying datagram adapter
+  /** @brief 从底层数据报适配器返回对端地址。 */
   const Address& peer_address() const { return _datagram_adapter.config().destination; }
 
 protected:
-  //! Adapter to underlying datagram socket (e.g., UDP or IP)
+  /** @brief 指向底层数据报套接字（例如 UDP 或 IP）的适配器。 */
   AdaptT _datagram_adapter;
 
 private:
-  //! Stream socket for reads and writes between owner and TCP thread
+  /** @brief 用于所有者线程与 TCP 线程之间读写的流套接字。 */
   LocalStreamSocket _thread_data;
 
-  //! Set up the TCPPeer and the event loop
+  /** @brief 初始化 TCPPeer 与事件循环。 */
   void _initialize_TCP( const TCPConfig& config );
 
-  //! TCP state machine
+  /** @brief TCP 状态机。 */
   std::optional<TCPPeer> _tcp {};
 
-  //! eventloop that handles all the events (new inbound datagram, new outbound bytes, new inbound bytes)
+  /** @brief 处理所有事件（新入站数据报、新出站字节、新入站字节）的 EventLoop。 */
   EventLoop _eventloop {};
 
-  //! Process events while specified condition is true
+  /** @brief 在指定条件为真时持续处理事件。 */
   void _tcp_loop( const std::function<bool()>& condition );
 
-  //! Main loop of TCPPeer thread
+  /** @brief TCPPeer 线程的主循环。 */
   void _tcp_main();
 
-  //! Handle to the TCPPeer thread; owner thread calls join() in the destructor
+  /** @brief TCPPeer 线程的句柄；所有者线程在析构函数中调用 join()。 */
   std::thread _tcp_thread {};
 
-  //! Construct LocalStreamSocket fds from socket pair, initialize eventloop
+  /** @brief 从套接字对构造 LocalStreamSocket 文件描述符并初始化事件循环。 */
   TCPMinnowSocket( std::pair<FileDescriptor, FileDescriptor> data_socket_pair, AdaptT&& datagram_interface );
 
-  std::atomic_bool _abort { false }; //!< Flag used by the owner to force the TCPPeer thread to shut down
+  std::atomic_bool _abort { false }; /**< 所有者用于强制关闭 TCPPeer 线程的标志。 */
 
-  bool _inbound_shutdown { false }; //!< Has TCPMinnowSocket shut down the incoming data to the owner?
+  bool _inbound_shutdown { false }; /**< TCPMinnowSocket 是否已关闭通向所有者的入站数据流。 */
 
-  bool _outbound_shutdown { false }; //!< Has the owner shut down the outbound data to the TCP connection?
+  bool _outbound_shutdown { false }; /**< 所有者是否已关闭通向 TCP 连接的出站数据流。 */
 
-  bool _fully_acked { false }; //!< Has the outbound data been fully acknowledged by the peer?
+  bool _fully_acked { false }; /**< 出站数据是否已全部被对端确认。 */
 };
 
 using TCPOverIPv4MinnowSocket = TCPMinnowSocket<TCPOverIPv4OverTunFdAdapter>;
 using LossyTCPOverIPv4MinnowSocket = TCPMinnowSocket<LossyFdAdapter<TCPOverIPv4OverTunFdAdapter>>;
 
-//! \class TCPMinnowSocket
-//! This class involves the simultaneous operation of two threads.
-//!
-//! One, the "owner" or foreground thread, interacts with this class in much the
-//! same way as one would interact with a TCPSocket: it connects or listens, writes to
-//! and reads from a reliable data stream, etc. Only the owner thread calls public
-//! methods of this class.
-//!
-//! The other, the "TCPPeer" thread, takes care of the back-end tasks that the kernel would
-//! perform for a TCPSocket: reading and parsing datagrams from the wire, filtering out
-//! segments unrelated to the connection, etc.
-//!
-//! There are a few notable differences between the TCPMinnowSocket and TCPSocket interfaces:
-//!
-//! - a TCPMinnowSocket can only accept a single connection
-//! - listen_and_accept() is a blocking function call that acts as both [listen(2)](\ref man2::listen)
-//!   and [accept(2)](\ref man2::accept)
-//! - if TCPMinnowSocket is destructed while a TCP connection is open, the connection is
-//!   immediately terminated with a RST (call `wait_until_closed` to avoid this)
+/**
+ * @class TCPMinnowSocket
+ * 该类涉及两个线程的同时运行。
+ *
+ * 其一是“所有者”（前台）线程，它与该类的交互方式与使用 TCPSocket 基本一致：发起连接或监听、
+ * 读写可靠数据流等。只有所有者线程会调用该类的公有方法。
+ *
+ * 其二是“TCPPeer”线程，它负责执行内核为 TCPSocket 所做的后台工作：从网络读取并解析数据报、
+ * 过滤与当前连接无关的报文段等。
+ *
+ * TCPMinnowSocket 与 TCPSocket 接口之间存在若干显著差异：
+ *
+ * - 一个 TCPMinnowSocket 仅能接受单个连接
+ * - listen_and_accept() 是阻塞调用，同时承担 [listen(2)](@ref man2::listen)
+ *   和 [accept(2)](@ref man2::accept) 的职责
+ * - 若 TCPMinnowSocket 在 TCP 连接仍处于打开状态时被析构，该连接将立即通过发送 RST 终止
+ *   （调用 `wait_until_closed` 可避免此情况）
+ */
 
-//! Helper class that makes a TCPOverIPv4MinnowSocket behave more like a (kernel) TCPSocket
+/** @brief 使 TCPOverIPv4MinnowSocket 的行为更接近内核 TCPSocket 的辅助类。 */
 class CS144TCPSocket : public TCPOverIPv4MinnowSocket
 {
 public:

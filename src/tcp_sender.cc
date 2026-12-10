@@ -4,7 +4,7 @@
 
 using namespace std;
 
-// This function is for testing only; don't add extra state to support it.
+/** @brief 仅供测试使用；请勿为此添加额外状态 */
 uint64_t TCPSender::sequence_numbers_in_flight() const
 {
   uint64_t ans = 0;
@@ -14,7 +14,7 @@ uint64_t TCPSender::sequence_numbers_in_flight() const
   return ans;
 }
 
-// This function is for testing only; don't add extra state to support it.
+/** @brief 仅供测试使用；请勿为此添加额外状态 */
 uint64_t TCPSender::consecutive_retransmissions() const
 {
   return count_;
@@ -49,7 +49,7 @@ void TCPSender::push( const TransmitFunction& transmit )
       msg.SYN = true;
     }
 
-    // payload
+    // 载荷
     string data = "";
     uint64_t len = min(effective_window - msg.SYN, static_cast<uint64_t>(TCPConfig::MAX_PAYLOAD_SIZE));
     read(reader(), len, data);

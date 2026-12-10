@@ -22,7 +22,7 @@ public:
   size_t peek_size() { return object().reader().peek().size(); }
 };
 
-/* actions */
+/* 测试操作 */
 
 struct Push : public Action<ByteStream>
 {
@@ -57,7 +57,7 @@ struct Pop : public Action<ByteStream>
   constexpr std::string obj() const override { return "Reader"; }
 };
 
-/* expectations */
+/* 测试期望 */
 
 struct Peek : public Expectation<ByteStream>
 {

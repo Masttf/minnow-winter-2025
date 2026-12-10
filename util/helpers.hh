@@ -10,8 +10,14 @@
 #include <string>
 #include <vector>
 
-// Helper to serialize any object (without constructing a Serializer of the caller's own)
-// example: ```ethernet_frame.payload = serialize( internet_datagram );```
+/**
+ * @brief 序列化任意对象的辅助函数（无需调用方自行构造 Serializer）
+ *
+ * 示例：
+ * @code
+ * ethernet_frame.payload = serialize( internet_datagram );
+ * @endcode
+ */
 template<class T>
 std::vector<Ref<std::string>> serialize( const T& obj )
 {
@@ -20,14 +26,19 @@ std::vector<Ref<std::string>> serialize( const T& obj )
   return s.finish();
 }
 
-// Helper to parse any object (without constructing a Parser of the caller's own). Returns true if successful.
-// example:
-//   ```
-//   InternetDatagram internet_datagram;
-//   if ( parse( internet_datagram, ethernet_frame.payload ) ) {
-//     /* process internet_datagram */
-//   }
-//   ```
+/**
+ * @brief 解析任意对象的辅助函数（无需调用方自行构造 Parser）
+ *
+ * 示例：
+ * @code
+ * InternetDatagram internet_datagram;
+ * if ( parse( internet_datagram, ethernet_frame.payload ) ) {
+ *   // 处理 internet_datagram
+ * }
+ * @endcode
+ *
+ * @return 解析成功返回 true
+ */
 template<class T, typename... Targs>
 [[nodiscard]] bool parse( T& obj, auto&& buffers, Targs&&... Fargs )
 {
@@ -36,7 +47,7 @@ template<class T, typename... Targs>
   return not p.has_error();
 }
 
-// Concatenate a sequence of buffers into one string
+/** @brief 将一系列缓冲区拼接为单个字符串 */
 std::string concat( std::ranges::range auto&& r )
 {
   std::string ret;
@@ -46,13 +57,13 @@ std::string concat( std::ranges::range auto&& r )
   return ret;
 }
 
-// Pretty-print a string (escaping unprintable characters, and with a maximum length)
+/** @brief 美化打印字符串（转义不可打印字符，并限制最大长度） */
 std::string pretty_print( std::string_view str, size_t max_length = 32 );
 
-// Summarize an Ethernet frame into a string
+/** @brief 将以太网帧汇总为摘要字符串 */
 std::string summary( const EthernetFrame& frame );
 
-// Explicitly copy ("clone") a frame or datagram
+/** @brief 显式复制（“克隆”）以太网帧或数据报 */
 inline EthernetFrame clone( const EthernetFrame& x )
 {
   auto duplicate_payload = x.payload | std::views::transform( []( auto& i ) { return i.get(); } );

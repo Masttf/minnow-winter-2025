@@ -127,7 +127,7 @@ tuple<TCPConfig, FdAdapterConfig, bool, const char*> get_config( const span<char
     }
   }
 
-  // parse positional command-line arguments
+  // 解析位置命令行参数
   if ( listen ) {
     c_filt.source = { "0", args[curr + 1] };
     if ( c_filt.source.port() == 0 ) {
@@ -147,7 +147,7 @@ int main( int argc, char** argv )
 {
   try {
     if ( argc <= 0 ) {
-      abort(); // For sticklers: don't try to access argv[0] if argc <= 0.
+      abort(); // 严谨起见：当 argc <= 0 时不尝试访问 argv[0]。
     }
 
     auto args = span( argv, argc );

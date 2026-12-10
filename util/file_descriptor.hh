@@ -5,95 +5,110 @@
 #include <memory>
 #include <vector>
 
-// A reference-counted handle to a file descriptor
+/** @brief 文件描述符的引用计数句柄。 */
 class FileDescriptor
 {
-  // FDWrapper: A handle on a kernel file descriptor.
-  // FileDescriptor objects contain a std::shared_ptr to a FDWrapper.
+  /**
+   * @brief 内核文件描述符的底层封装句柄。
+   *
+   * FileDescriptor 对象内部持有一个指向 FDWrapper 的 `std::shared_ptr`。
+   */
   class FDWrapper
   {
   public:
-    int fd_;                    // The file descriptor number returned by the kernel
-    bool eof_ = false;          // Flag indicating whether FDWrapper::fd_ is at EOF
-    bool closed_ = false;       // Flag indicating whether FDWrapper::fd_ has been closed
-    bool non_blocking_ = false; // Flag indicating whether FDWrapper::fd_ is non-blocking
-    unsigned read_count_ = 0;   // The number of times FDWrapper::fd_ has been read
-    unsigned write_count_ = 0;  // The numberof times FDWrapper::fd_ has been written
+    int fd_;                    /**< 内核返回的文件描述符编号。 */
+    bool eof_ = false;          /**< 标志位，指示 FDWrapper::fd_ 是否已到达 EOF。 */
+    bool closed_ = false;       /**< 标志位，指示 FDWrapper::fd_ 是否已关闭。 */
+    bool non_blocking_ = false; /**< 标志位，指示 FDWrapper::fd_ 是否处于非阻塞模式。 */
+    unsigned read_count_ = 0;   /**< FDWrapper::fd_ 被读取的次数。 */
+    unsigned write_count_ = 0;  /**< FDWrapper::fd_ 被写入的次数。 */
 
-    // Construct from a file descriptor number returned by the kernel
+    /** @brief 根据内核返回的文件描述符编号构造 FDWrapper。 */
     explicit FDWrapper( int fd );
-    // Closes the file descriptor upon destruction
+    /** @brief 析构时关闭文件描述符。 */
     ~FDWrapper();
-    // Calls [close(2)](\ref man2::close) on FDWrapper::fd_
+    /** @brief 对 FDWrapper::fd_ 调用 [close(2)](@ref man2::close)。 */
     void close();
 
     template<typename T>
     T CheckSystemCall( std::string_view s_attempt, T return_value ) const;
 
-    // An FDWrapper cannot be copied or moved
+    /** @brief FDWrapper 不可拷贝也不可移动。 */
     FDWrapper( const FDWrapper& other ) = delete;
     FDWrapper& operator=( const FDWrapper& other ) = delete;
     FDWrapper( FDWrapper&& other ) = delete;
     FDWrapper& operator=( FDWrapper&& other ) = delete;
   };
 
-  // A reference-counted handle to a shared FDWrapper
+  /** @brief 指向共享 FDWrapper 的引用计数句柄。 */
   std::shared_ptr<FDWrapper> internal_fd_;
 
-  // private constructor used to duplicate the FileDescriptor (increase the reference count)
+  /** @brief 私有构造函数，用于复制 FileDescriptor（增加引用计数）。 */
   explicit FileDescriptor( std::shared_ptr<FDWrapper> other_shared_ptr );
 
 protected:
-  // size of buffer to allocate for read()
+  /** @brief 为 read() 分配的缓冲区大小。 */
   static constexpr size_t kReadBufferSize = 16384;
 
   void set_eof() { internal_fd_->eof_ = true; }
-  void register_read() { ++internal_fd_->read_count_; }   // increment read count
-  void register_write() { ++internal_fd_->write_count_; } // increment write count
+  void register_read() { ++internal_fd_->read_count_; }   /**< 递增读取计数。 */
+  void register_write() { ++internal_fd_->write_count_; } /**< 递增写入计数。 */
 
   template<typename T>
   T CheckSystemCall( std::string_view s_attempt, T return_value ) const;
 
 public:
-  // Construct from a file descriptor number returned by the kernel
+  /** @brief 根据内核返回的文件描述符编号构造 FileDescriptor。 */
   explicit FileDescriptor( int fd );
 
-  // Free the std::shared_ptr; the FDWrapper destructor calls close() when the refcount goes to zero.
+  /** @brief 释放 `std::shared_ptr`；当引用计数归零时，FDWrapper 的析构函数会调用 close()。 */
   ~FileDescriptor() = default;
 
-  // Read into `buffer`
+  /** @brief 读取数据到缓冲区中。 */
   void read( std::string& buffer );
   void read( std::vector<std::string>& buffers );
 
-  // Attempt to write a buffer
-  // returns number of bytes written
+  /**
+   * @brief 尝试写入缓冲区数据。
+   *
+   * @return 实际写入的字节数
+   */
   size_t write( std::string_view buffer );
   size_t write( const std::vector<std::string_view>& buffers );
   size_t write( const std::vector<Ref<std::string>>& buffers );
 
-  // Close the underlying file descriptor
+  /** @brief 关闭底层文件描述符。 */
   void close() { internal_fd_->close(); }
 
-  // Copy a FileDescriptor explicitly, increasing the FDWrapper refcount
+  /** @brief 显式复制一个 FileDescriptor，使 FDWrapper 的引用计数加一。 */
   FileDescriptor duplicate() const;
 
-  // Set blocking(true) or non-blocking(false)
+  /** @brief 设置阻塞模式（true）或非阻塞模式（false）。 */
   void set_blocking( bool blocking );
 
-  // Size of file
+  /** @brief 返回文件大小。 */
   off_t size() const;
 
-  // FDWrapper accessors
-  int fd_num() const { return internal_fd_->fd_; }                        // underlying descriptor number
-  bool eof() const { return internal_fd_->eof_; }                         // EOF flag state
-  bool closed() const { return internal_fd_->closed_; }                   // closed flag state
-  unsigned int read_count() const { return internal_fd_->read_count_; }   // number of reads
-  unsigned int write_count() const { return internal_fd_->write_count_; } // number of writes
+  /**
+   * @name FDWrapper 访问器
+   * @{
+   */
+  int fd_num() const { return internal_fd_->fd_; }                        /**< 底层文件描述符编号。 */
+  bool eof() const { return internal_fd_->eof_; }                         /**< EOF 标志状态。 */
+  bool closed() const { return internal_fd_->closed_; }                   /**< 已关闭标志状态。 */
+  unsigned int read_count() const { return internal_fd_->read_count_; }   /**< 读取次数。 */
+  unsigned int write_count() const { return internal_fd_->write_count_; } /**< 写入次数。 */
+  /** @} */
 
-  // Copy/move constructor/assignment operators
-  // FileDescriptor can be moved, but cannot be copied implicitly (see duplicate())
-  FileDescriptor( const FileDescriptor& other ) = delete;            // copy construction is forbidden
-  FileDescriptor& operator=( const FileDescriptor& other ) = delete; // copy assignment is forbidden
-  FileDescriptor( FileDescriptor&& other ) = default;                // move construction is allowed
-  FileDescriptor& operator=( FileDescriptor&& other ) = default;     // move assignment is allowed
+  /**
+   * @name 拷贝/移动构造与赋值运算符
+   *
+   * FileDescriptor 允许移动，但禁止隐式拷贝（参见 duplicate()）。
+   * @{
+   */
+  FileDescriptor( const FileDescriptor& other ) = delete;            /**< 禁止拷贝构造。 */
+  FileDescriptor& operator=( const FileDescriptor& other ) = delete; /**< 禁止拷贝赋值。 */
+  FileDescriptor( FileDescriptor&& other ) = default;                /**< 允许移动构造。 */
+  FileDescriptor& operator=( FileDescriptor&& other ) = default;     /**< 允许移动赋值。 */
+  /** @} */
 };

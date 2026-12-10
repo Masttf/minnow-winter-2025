@@ -7,15 +7,15 @@
 
 #include "file_descriptor.hh"
 
-//! Waits for events on file descriptors and executes corresponding callbacks.
+/** @brief 等待文件描述符上的事件并执行对应的回调。 */
 class EventLoop
 {
 public:
-  //! Indicates interest in reading (In) or writing (Out) a polled fd.
+  /** @brief 表示对被轮询 FD 的读（In）或写（Out）事件的关注。 */
   enum class Direction : bool
   {
-    In, // Callback will be triggered when Rule::fd is readable.
-    Out // Callback will be triggered when Rule::fd is writable.
+    In, /**< 当 Rule::fd 可读时触发回调。 */
+    Out /**< 当 Rule::fd 可写时触发回调。 */
   };
 
 private:
@@ -39,15 +39,18 @@ private:
 
   struct FDRule : public BasicRule
   {
-    FileDescriptor fd;   //!< FileDescriptor to monitor for activity.
-    Direction direction; //!< Direction::In for reading from fd, Direction::Out for writing to fd.
-    CallbackT cancel;    //!< A callback that is called when the rule is cancelled (e.g. on EOF or hangup)
-    CallbackT error;     //!< A callback that is called when the fd has an error before cancellation
+    FileDescriptor fd;   /**< 用于监视活动的文件描述符。 */
+    Direction direction; /**< Direction::In 表示从 fd 读取，Direction::Out 表示向 fd 写入。 */
+    CallbackT cancel;    /**< 规则被取消时调用的回调（例如遇到 EOF 或挂断时）。 */
+    CallbackT error;     /**< 在取消前 fd 发生错误时调用的回调。 */
 
     FDRule( BasicRule&& base, FileDescriptor&& s_fd, Direction s_direction, CallbackT s_cancel, CallbackT s_error );
 
-    //! Returns the number of times fd has been read or written, depending on the value of Rule::direction.
-    //! \details This function is used internally by EventLoop; you will not need to call it
+    /**
+     * @brief 返回 fd 已被读取或写入的次数，具体取决于 Rule::direction 的值。
+     *
+     * @details 此函数由 EventLoop 内部使用，通常无需手动调用。
+     */
     unsigned int service_count() const;
   };
 
@@ -58,13 +61,12 @@ private:
 public:
   EventLoop() { _rule_categories.reserve( 64 ); }
 
-  //! Returned by each call to EventLoop::wait_next_event.
+  /** @brief 每次调用 EventLoop::wait_next_event 的返回值。 */
   enum class Result : uint8_t
   {
-    Success, //!< At least one Rule was triggered.
-    Timeout, //!< No rules were triggered before timeout.
-    Exit     //!< All rules have been canceled or were uninterested; make no further calls to
-             //!< EventLoop::wait_next_event.
+    Success, /**< 至少有一条规则被触发。 */
+    Timeout, /**< 超时前没有任何规则被触发。 */
+    Exit     /**< 所有规则均已取消或不再关注任何事件；不应再调用 EventLoop::wait_next_event。 */
   };
 
   size_t add_category( const std::string& name );
@@ -93,10 +95,10 @@ public:
   RuleHandle
   add_rule( size_t category_id, const CallbackT& callback, const InterestT& interest = [] { return true; } );
 
-  //! Calls [poll(2)](\ref man2::poll) and then executes callback for each ready fd.
+  /** @brief 调用 [poll(2)](@ref man2::poll)，然后为每个就绪的 fd 执行回调。 */
   Result wait_next_event( int timeout_ms );
 
-  // convenience function to add category and rule at the same time
+  /** @brief 同时添加类别和规则的便捷函数。 */
   template<typename... Targs>
   auto add_rule( const std::string& name, Targs&&... Fargs )
   {

@@ -7,47 +7,56 @@
 
 using namespace std;
 
-// default constructor for socket of (subclassed) domain and type
-//! \param[in] domain is as described in [socket(7)](\ref man7::socket), probably `AF_INET` or `AF_UNIX`
-//! \param[in] type is as described in [socket(7)](\ref man7::socket)
+/**
+ * @brief 构造指定协议域和类型的套接字（供子类调用）
+ *
+ * @param[in] domain 参见 [socket(7)](@ref man7::socket) 中的说明，通常为 `AF_INET` 或 `AF_UNIX`
+ * @param[in] type 参见 [socket(7)](@ref man7::socket) 中的说明
+ */
 Socket::Socket( const int domain, const int type, const int protocol )
   : FileDescriptor( ::CheckSystemCall( "socket", socket( domain, type, protocol ) ) )
 {}
 
-// construct from file descriptor
-//! \param[in] fd is the FileDescriptor from which to construct
-//! \param[in] domain is `fd`'s domain; throws std::runtime_error if wrong value is supplied
-//! \param[in] type is `fd`'s type; throws std::runtime_error if wrong value is supplied
-//! \param[in] protocol is `fd`'s protocol; throws std::runtime_error if wrong value is supplied
+/**
+ * @brief 从文件描述符构造套接字
+ *
+ * @param[in] fd 用于构造的 FileDescriptor
+ * @param[in] domain `fd` 的协议域；若与实际值不匹配则抛出 std::runtime_error
+ * @param[in] type `fd` 的套接字类型；若与实际值不匹配则抛出 std::runtime_error
+ * @param[in] protocol `fd` 的协议类型；若与实际值不匹配则抛出 std::runtime_error
+ */
 Socket::Socket( FileDescriptor&& fd, int domain, int type, int protocol ) // NOLINT(*-swappable-parameters)
   : FileDescriptor( move( fd ) )
 {
   int actual_value {};
   socklen_t len {};
 
-  // verify domain
+  // 校验协议域
   len = getsockopt( SOL_SOCKET, SO_DOMAIN, actual_value );
   if ( ( len != sizeof( actual_value ) ) or ( actual_value != domain ) ) {
     throw runtime_error( "socket domain mismatch" );
   }
 
-  // verify type
+  // 校验套接字类型
   len = getsockopt( SOL_SOCKET, SO_TYPE, actual_value );
   if ( ( len != sizeof( actual_value ) ) or ( actual_value != type ) ) {
     throw runtime_error( "socket type mismatch" );
   }
 
-  // verify protocol
+  // 校验协议
   len = getsockopt( SOL_SOCKET, SO_PROTOCOL, actual_value );
   if ( ( len != sizeof( actual_value ) ) or ( actual_value != protocol ) ) {
     throw runtime_error( "socket protocol mismatch" );
   }
 }
 
-// get the local or peer address the socket is connected to
-//! \param[in] name_of_function is the function to call (string passed to CheckSystemCall())
-//! \param[in] function is a pointer to the function
-//! \returns the requested Address
+/**
+ * @brief 获取套接字的本地地址或所连接的对端地址
+ *
+ * @param[in] name_of_function 待调用函数的名称（传递给 CheckSystemCall() 的字符串）
+ * @param[in] function 指向系统调用函数的指针
+ * @return 请求获取的 Address
+ */
 Address Socket::get_address( const string& name_of_function,
                              const function<int( int, sockaddr*, socklen_t* )>& function ) const
 {
@@ -59,20 +68,23 @@ Address Socket::get_address( const string& name_of_function,
   return Address { address, size };
 }
 
-//! \returns the local Address of the socket
+/** @return 套接字的本地 Address */
 Address Socket::local_address() const
 {
   return get_address( "getsockname", getsockname );
 }
 
-//! \returns the socket's peer's Address
+/** @return 套接字对端的 Address */
 Address Socket::peer_address() const
 {
   return get_address( "getpeername", getpeername );
 }
 
-// bind socket to a specified local address (usually to listen/accept)
-//! \param[in] address is a local Address to bind
+/**
+ * @brief 将套接字绑定到指定的本地地址（通常用于 listen/accept）
+ *
+ * @param[in] address 要绑定的本地 Address
+ */
 void Socket::bind( const Address& address )
 {
   CheckSystemCall( "bind", ::bind( fd_num(), address.raw(), address.size() ) );
@@ -83,15 +95,21 @@ void Socket::bind_to_device( const string_view device_name )
   setsockopt( SOL_SOCKET, SO_BINDTODEVICE, device_name );
 }
 
-// connect socket to a specified peer address
-//! \param[in] address is the peer's Address
+/**
+ * @brief 将套接字连接到指定的对端地址
+ *
+ * @param[in] address 对端的 Address
+ */
 void Socket::connect( const Address& address )
 {
   CheckSystemCall( "connect", ::connect( fd_num(), address.raw(), address.size() ) );
 }
 
-// shut down a socket in the specified way
-//! \param[in] how can be `SHUT_RD`, `SHUT_WR`, or `SHUT_RDWR`; see [shutdown(2)](\ref man2::shutdown)
+/**
+ * @brief 按指定方式关闭套接字
+ *
+ * @param[in] how 可取 `SHUT_RD`、`SHUT_WR` 或 `SHUT_RDWR`；参见 [shutdown(2)](@ref man2::shutdown)
+ */
 void Socket::shutdown( const int how )
 {
   CheckSystemCall( "shutdown", ::shutdown( fd_num(), how ) );
@@ -111,10 +129,10 @@ void Socket::shutdown( const int how )
   }
 }
 
-//! \note If payload is too small to hold the received datagram, this method throws a std::runtime_error
+/** @note 如果 payload 空间不足以容纳接收到的数据报，此方法将抛出 std::runtime_error */
 void DatagramSocket::recv( Address& source_address, string& payload )
 {
-  // receive source address and payload
+  // 接收源地址和载荷
   Address::Raw datagram_source_address;
   socklen_t fromlen = sizeof( datagram_source_address );
 
@@ -147,23 +165,29 @@ void DatagramSocket::send( const string_view payload )
   register_write();
 }
 
-// mark the socket as listening for incoming connections
-//! \param[in] backlog is the number of waiting connections to queue (see [listen(2)](\ref man2::listen))
+/**
+ * @brief 将套接字标记为监听传入连接
+ *
+ * @param[in] backlog 等待连接队列的最大长度（参见 [listen(2)](@ref man2::listen)）
+ */
 void TCPSocket::listen( const int backlog )
 {
   CheckSystemCall( "listen", ::listen( fd_num(), backlog ) );
 }
 
-// accept a new incoming connection
-//! \returns a new TCPSocket connected to the peer.
-//! \note This function blocks until a new connection is available
+/**
+ * @brief 接受一个新的传入连接
+ *
+ * @return 已连接到对端的新 TCPSocket
+ * @note 此函数会阻塞，直到有新的连接可用
+ */
 TCPSocket TCPSocket::accept()
 {
   register_read();
   return TCPSocket( FileDescriptor( CheckSystemCall( "accept", ::accept( fd_num(), nullptr, nullptr ) ) ) );
 }
 
-// get socket option
+/** @brief 获取套接字选项。 */
 template<typename option_type>
 socklen_t Socket::getsockopt( const int level, const int option, option_type& option_value ) const
 {
@@ -172,25 +196,32 @@ socklen_t Socket::getsockopt( const int level, const int option, option_type& op
   return optlen;
 }
 
-// set socket option
-//! \param[in] level The protocol level at which the argument resides
-//! \param[in] option A single option to set
-//! \param[in] option_value The value to set
-//! \details See [setsockopt(2)](\ref man2::setsockopt) for details.
+/**
+ * @brief 设置套接字选项
+ *
+ * 详情参见 [setsockopt(2)](@ref man2::setsockopt)。
+ *
+ * @param[in] level 选项所在的协议层级
+ * @param[in] option 要设置的单个选项
+ * @param[in] option_value 要设置的选项值
+ */
 template<typename option_type>
 void Socket::setsockopt( const int level, const int option, const option_type& option_value )
 {
   CheckSystemCall( "setsockopt", ::setsockopt( fd_num(), level, option, &option_value, sizeof( option_value ) ) );
 }
 
-// setsockopt with size only known at runtime
+/** @brief 设置长度仅在运行时确定的套接字选项。 */
 void Socket::setsockopt( const int level, const int option, const string_view option_val )
 {
   CheckSystemCall( "setsockopt", ::setsockopt( fd_num(), level, option, option_val.data(), option_val.size() ) );
 }
 
-// allow local address to be reused sooner, at the cost of some robustness
-//! \note Using `SO_REUSEADDR` may reduce the robustness of your application
+/**
+ * @brief 允许更快地复用本地地址（以略微降低健壮性为代价）
+ *
+ * @note 使用 `SO_REUSEADDR` 可能会降低应用程序的健壮性
+ */
 void Socket::set_reuseaddr()
 {
   setsockopt( SOL_SOCKET, SO_REUSEADDR, int { true } );

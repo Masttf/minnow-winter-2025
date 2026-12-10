@@ -22,5 +22,5 @@ void TCPOverIPv4OverTunFdAdapter::write( const TCPMessage& seg )
   _tun.write( serialize( wrap_tcp_in_ip( seg ) ) );
 }
 
-//! Specialize LossyFdAdapter to TCPOverIPv4OverTunFdAdapter
+/** @brief 为 TCPOverIPv4OverTunFdAdapter 显式实例化 LossyFdAdapter。 */
 template class LossyFdAdapter<TCPOverIPv4OverTunFdAdapter>;

@@ -45,7 +45,7 @@ int main()
       test.execute( IsFinished { true } );
     }
 
-    // test credit: Derek Askaryar
+    // 测试贡献者：Derek Askaryar
     {
       const uint32_t isn = uniform_int_distribution<uint32_t> { 0, UINT32_MAX }( rd );
       TCPReceiverTestHarness test { "close 3", 2358 };

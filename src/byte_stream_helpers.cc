@@ -5,9 +5,10 @@
 
 using namespace std;
 
-/*
- * read: A helper function thats peeks and pops up to `max_len` bytes
- * from a ByteStream Reader into a string;
+/**
+ * @brief 从 ByteStream 的 Reader 读取数据的辅助函数
+ *
+ * 从 `reader` 中查看（peek）并弹出（pop）最多 `max_len` 个字节，写入字符串 `out`。
  */
 void read( Reader& reader, uint64_t max_len, string& out )
 {
@@ -20,7 +21,7 @@ void read( Reader& reader, uint64_t max_len, string& out )
       throw runtime_error( "Reader::peek() returned empty string_view" );
     }
 
-    view = view.substr( 0, max_len - out.size() ); // Don't return more bytes than desired.
+    view = view.substr( 0, max_len - out.size() ); // 返回的字节数不超过请求上限。
     out += view;
     reader.pop( view.size() );
   }

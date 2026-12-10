@@ -7,16 +7,19 @@
 #include <sys/socket.h>
 #include <utility>
 
-//! Wrapper around [IPv4 addresses](@ref man7::ip) and DNS operations.
+/** @brief 对 [IPv4 地址](@ref man7::ip) 与 DNS 操作的封装。 */
 class Address
 {
 public:
-  //! \brief Wrapper around [sockaddr_storage](@ref man7::socket).
-  //! \details A `sockaddr_storage` is enough space to store any socket address (IPv4 or IPv6).
+  /**
+   * @brief 对 [sockaddr_storage](@ref man7::socket) 的封装。
+   *
+   * `sockaddr_storage` 具有足够的空间来存储任意套接字地址（IPv4 或 IPv6）。
+   */
   class Raw
   {
   public:
-    sockaddr_storage storage {}; //!< The wrapped struct itself.
+    sockaddr_storage storage {}; /**< 被封装的底层结构体本身。 */
     // NOLINTBEGIN (*-explicit-*)
     operator sockaddr*();
     operator const sockaddr*() const;
@@ -24,53 +27,57 @@ public:
   };
 
 private:
-  socklen_t _size; //!< Size of the wrapped address.
-  Raw _address {}; //!< A wrapped [sockaddr_storage](@ref man7::socket) containing the address.
+  socklen_t _size; /**< 被封装地址的大小。 */
+  Raw _address {}; /**< 包含地址的封装 [sockaddr_storage](@ref man7::socket)。 */
 
-  //! Constructor from ip/host, service/port, and hints to the resolver.
+  /** @brief 根据 IP/主机名、服务/端口以及解析器提示信息构造地址。 */
   Address( const std::string& node, const std::string& service, const addrinfo& hints );
 
 public:
-  //! Construct by resolving a hostname and servicename.
+  /** @brief 通过解析主机名和服务名构造地址。 */
   Address( const std::string& hostname, const std::string& service );
 
-  //! Construct from dotted-quad string ("18.243.0.1") and numeric port.
+  /** @brief 根据点分十进制 IP 字符串（如 `"18.243.0.1"`）和数字端口号构造地址。 */
   explicit Address( const std::string& ip, std::uint16_t port = 0 );
 
-  //! Construct from a [sockaddr *](@ref man7::socket).
+  /** @brief 根据 [sockaddr *](@ref man7::socket) 构造地址。 */
   Address( const sockaddr* addr, std::size_t size );
 
-  //! Equality comparison.
+  /** @brief 相等性比较。 */
   bool operator==( const Address& other ) const;
   bool operator!=( const Address& other ) const { return not operator==( other ); }
 
-  //! \name Conversions
-  //!@{
+  /**
+   * @name 转换方法
+   * @{
+   */
 
-  //! Dotted-quad IP address string ("18.243.0.1") and numeric port.
+  /** @brief 返回点分十进制 IP 地址字符串（如 `"18.243.0.1"`）和数字端口号。 */
   std::pair<std::string, uint16_t> ip_port() const;
-  //! Dotted-quad IP address string ("18.243.0.1").
+  /** @brief 返回点分十进制 IP 地址字符串（如 `"18.243.0.1"`）。 */
   std::string ip() const { return ip_port().first; }
-  //! Numeric port (host byte order).
+  /** @brief 返回数字端口号（主机字节序）。 */
   uint16_t port() const { return ip_port().second; }
-  //! Numeric IP address as an integer (i.e., in [host byte order](\ref man3::byteorder)).
+  /** @brief 返回整数形式的数值 IP 地址（即[主机字节序](@ref man3::byteorder)）。 */
   uint32_t ipv4_numeric() const;
-  //! Create an Address from a 32-bit raw numeric IP address
+  /** @brief 根据 32 位原始数值 IP 地址创建 Address。 */
   static Address from_ipv4_numeric( uint32_t ip_address );
-  //! Human-readable string, e.g., "8.8.8.8:53".
+  /** @brief 返回人类可读的地址字符串，例如 `"8.8.8.8:53"`。 */
   std::string to_string() const;
-  //!@}
+  /** @} */
 
-  //! \name Low-level operations
-  //!@{
+  /**
+   * @name 底层操作
+   * @{
+   */
 
-  //! Size of the underlying address storage.
+  /** @brief 返回底层地址存储空间的大小。 */
   socklen_t size() const { return _size; }
-  //! Const pointer to the underlying socket address storage.
+  /** @brief 返回指向底层套接字地址存储的常量指针。 */
   const sockaddr* raw() const { return static_cast<const sockaddr*>( _address ); }
-  //! Safely convert to underlying sockaddr type
+  /** @brief 安全地转换为底层 sockaddr 类型。 */
   template<typename sockaddr_type>
   const sockaddr_type* as() const;
 
-  //!@}
+  /** @} */
 };

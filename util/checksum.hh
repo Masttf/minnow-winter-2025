@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <ranges>
 
-//! The internet checksum algorithm
+/** @brief 因特网校验和算法 */
 class InternetChecksum
 {
 private:

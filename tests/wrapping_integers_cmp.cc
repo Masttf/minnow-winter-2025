@@ -11,7 +11,7 @@ using namespace std;
 int main()
 {
   try {
-    // Comparing low-number adjacent seqnos
+    // 比较数值较小的相邻序列号
     test_should_be( Wrap32( 3 ) != Wrap32( 1 ), true );
     test_should_be( Wrap32( 3 ) == Wrap32( 1 ), false );
 

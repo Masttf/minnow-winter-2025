@@ -8,31 +8,23 @@
 #include <queue>
 #include <unordered_map>
 
-// A "network interface" that connects IP (the internet layer, or network layer)
-// with Ethernet (the network access layer, or link layer).
-
-// This module is the lowest layer of a TCP/IP stack
-// (connecting IP with the lower-layer network protocol,
-// e.g. Ethernet). But the same module is also used repeatedly
-// as part of a router: a router generally has many network
-// interfaces, and the router's job is to route Internet datagrams
-// between the different interfaces.
-
-// The network interface translates datagrams (coming from the
-// "customer," e.g. a TCP/IP stack or router) into Ethernet
-// frames. To fill in the Ethernet destination address, it looks up
-// the Ethernet address of the next IP hop of each datagram, making
-// requests with the [Address Resolution Protocol](\ref rfc::rfc826).
-// In the opposite direction, the network interface accepts Ethernet
-// frames, checks if they are intended for it, and if so, processes
-// the the payload depending on its type. If it's an IPv4 datagram,
-// the network interface passes it up the stack. If it's an ARP
-// request or reply, the network interface processes the frame
-// and learns or replies as necessary.
+/**
+ * @brief 连接 IP（网际层或网络层）与以太网（网络接入层或链路层）的网络接口
+ *
+ * 该模块是 TCP/IP 协议栈的最底层（用于连接 IP 与下层网络协议，例如以太网）。
+ * 同时，该模块也会作为路由器的组成部分被复用：路由器通常拥有多个网络接口，
+ * 路由器的职责是在这些不同接口之间路由网际数据报。
+ *
+ * 网络接口将来自“上层用户”（如 TCP/IP 协议栈或路由器）的数据报封装为以太网帧。
+ * 为了填写以太网目的地址，它会查询每个数据报下一跳 IP 对应的以太网地址，
+ * 并通过 [地址解析协议（ARP）](@ref rfc::rfc826) 发起请求。
+ * 在反方向上，网络接口接收以太网帧，检查其是否发往本接口，若是，则根据其类型处理载荷：
+ * 若为 IPv4 数据报，则将其向上递交给协议栈；若为 ARP 请求或回复，则处理该帧并根据需要学习映射或发送回复。
+ */
 class NetworkInterface
 {
 public:
-  // An abstraction for the physical output port where the NetworkInterface sends Ethernet frames
+  /** @brief NetworkInterface 用于发送以太网帧的物理输出端口抽象 */
   class OutputPort
   {
   public:
@@ -40,48 +32,53 @@ public:
     virtual ~OutputPort() = default;
   };
 
-  // Construct a network interface with given Ethernet (network-access-layer) and IP (internet-layer)
-  // addresses
+  /** @brief 使用给定的以太网（网络接入层）地址和 IP（网际层）地址构造网络接口 */
   NetworkInterface( std::string_view name,
                     std::shared_ptr<OutputPort> port,
                     const EthernetAddress& ethernet_address,
                     const Address& ip_address );
 
-  // Sends an Internet datagram, encapsulated in an Ethernet frame (if it knows the Ethernet destination
-  // address). Will need to use [ARP](\ref rfc::rfc826) to look up the Ethernet destination address for the next
-  // hop. Sending is accomplished by calling `transmit()` (a member variable) on the frame.
+  /**
+   * @brief 发送封装在以太网帧中的网际数据报（若已知以太网目的地址）
+   *
+   * 需要使用 [ARP](@ref rfc::rfc826) 查询下一跳的以太网目的地址。
+   * 发送操作通过对帧调用 `transmit()` 成员函数完成。
+   */
   void send_datagram( const InternetDatagram& dgram, const Address& next_hop );
 
-  // Receives an Ethernet frame and responds appropriately.
-  // If type is IPv4, pushes the datagram to the datagrams_in queue.
-  // If type is ARP request, learn a mapping from the "sender" fields, and send an ARP reply.
-  // If type is ARP reply, learn a mapping from the "sender" fields.
+  /**
+   * @brief 接收以太网帧并作出相应处理
+   *
+   * - 若类型为 IPv4，将数据报推入 datagrams_in 队列。
+   * - 若类型为 ARP 请求，从“sender”字段学习映射并发送 ARP 回复。
+   * - 若类型为 ARP 回复，从“sender”字段学习映射。
+   */
   void recv_frame( EthernetFrame frame );
 
-  // Called periodically when time elapses
+  /** @brief 随时间推移定期调用 */
   void tick( size_t ms_since_last_tick );
 
-  // Accessors
+  // 访问器
   const std::string& name() const { return name_; }
   const OutputPort& output() const { return *port_; }
   OutputPort& output() { return *port_; }
   std::queue<InternetDatagram>& datagrams_received() { return datagrams_received_; }
 
 private:
-  // Human-readable name of the interface
+  /** @brief 接口的可读名称 */
   std::string name_;
 
-  // The physical output port (+ a helper function `transmit` that uses it to send an Ethernet frame)
+  /** @brief 物理输出端口（以及使用该端口发送以太网帧的辅助函数 `transmit`） */
   std::shared_ptr<OutputPort> port_;
   void transmit( const EthernetFrame& frame ) const { port_->transmit( *this, frame ); }
 
-  // Ethernet (known as hardware, network-access-layer, or link-layer) address of the interface
+  /** @brief 接口的以太网地址（又称硬件地址、网络接入层地址或链路层地址） */
   EthernetAddress ethernet_address_;
 
-  // IP (known as internet-layer or network-layer) address of the interface
+  /** @brief 接口的 IP 地址（又称网际层地址或网络层地址） */
   Address ip_address_;
 
-  // Datagrams that have been received
+  /** @brief 已接收的数据报队列 */
   std::queue<InternetDatagram> datagrams_received_ {};
   
   // ip 映射MAC和时间

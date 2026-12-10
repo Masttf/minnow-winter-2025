@@ -8,23 +8,26 @@
 class TCPReceiver
 {
 public:
-  // Construct with given Reassembler
+  /** @brief 使用指定的 Reassembler 构造 TCPReceiver */
   explicit TCPReceiver( Reassembler&& reassembler ) : reassembler_( std::move( reassembler ) ) {}
 
-  /*
-   * The TCPReceiver receives TCPSenderMessages, inserting their payload into the Reassembler
-   * at the correct stream index.
+  /**
+   * @brief 接收 TCPSenderMessage，并将其载荷按正确的流索引插入 Reassembler
    */
   void receive( TCPSenderMessage message );
 
-  // The TCPReceiver sends TCPReceiverMessages to the peer's TCPSender.
+  /** @brief 生成发送给对端 TCPSender 的 TCPReceiverMessage */
   TCPReceiverMessage send() const;
 
-  // Access the output
+  /**
+   * @name 访问输出状态与接口
+   * @{
+   */
   const Reassembler& reassembler() const { return reassembler_; }
   Reader& reader() { return reassembler_.reader(); }
   const Reader& reader() const { return reassembler_.reader(); }
   const Writer& writer() const { return reassembler_.writer(); }
+  /** @} */
 
 private:
   Reassembler reassembler_;

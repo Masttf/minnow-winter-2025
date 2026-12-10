@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-// Small struct to represent "user datagram" information (UDP, or the "UDP-like" portion of a TCP header)
+/** @brief 表示“用户数据报”信息（UDP，或 TCP 头部中类似 UDP 的部分）的小型结构体。 */
 
 struct UserDatagramInfo
 {

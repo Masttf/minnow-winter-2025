@@ -9,29 +9,29 @@
 class TCPSender
 {
 public:
-  /* Construct TCP sender with given default Retransmission Timeout and possible ISN */
+  /** @brief 使用给定的默认重传超时（RTO）和初始序列号（ISN）构造 TCPSender */
   TCPSender( ByteStream&& input, Wrap32 isn, uint64_t initial_RTO_ms )
     : input_( std::move( input ) ), isn_( isn ), initial_RTO_ms_( initial_RTO_ms )
   {}
 
-  /* Generate an empty TCPSenderMessage */
+  /** @brief 生成一个空的 TCPSenderMessage */
   TCPSenderMessage make_empty_message() const;
 
-  /* Receive and process a TCPReceiverMessage from the peer's receiver */
+  /** @brief 接收并处理来自对端接收器的 TCPReceiverMessage */
   void receive( const TCPReceiverMessage& msg );
 
-  /* Type of the `transmit` function that the push and tick methods can use to send messages */
+  /** @brief push 和 tick 方法用于发送消息的 `transmit` 函数类型 */
   using TransmitFunction = std::function<void( const TCPSenderMessage& )>;
 
-  /* Push bytes from the outbound stream */
+  /** @brief 从出站字节流推送字节 */
   void push( const TransmitFunction& transmit );
 
-  /* Time has passed by the given # of milliseconds since the last time the tick() method was called */
+  /** @brief 距离上次调用 tick() 方法已过去指定的毫秒数 */
   void tick( uint64_t ms_since_last_tick, const TransmitFunction& transmit );
 
-  // Accessors
-  uint64_t sequence_numbers_in_flight() const;  // For testing: how many sequence numbers are outstanding?
-  uint64_t consecutive_retransmissions() const; // For testing: how many consecutive retransmissions have happened?
+  // 访问器
+  uint64_t sequence_numbers_in_flight() const;  /**< 用于测试：当前有多少个在途（未确认）的序列号 */
+  uint64_t consecutive_retransmissions() const; /**< 用于测试：已发生多少次连续重传 */
   const Writer& writer() const { return input_.writer(); }
   const Reader& reader() const { return input_.reader(); }
   Writer& writer() { return input_.writer(); }
@@ -50,7 +50,7 @@ private:
   
   uint64_t rec_ackno {0};
 
-  // Timer
+  // 定时器
   uint64_t initial_RTO_ms_;
   uint64_t cur_RTO_ms_ {0};
   bool timer_running {false};

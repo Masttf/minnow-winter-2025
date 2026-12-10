@@ -14,9 +14,9 @@ EthernetAddress random_host_ethernet_address()
 {
   EthernetAddress addr;
   for ( auto& byte : addr ) {
-    byte = random_device()(); // use a random local Ethernet address
+    byte = random_device()(); // 使用随机本地以太网地址
   }
-  addr.at( 0 ) |= 0x02; // "10" in last two binary digits marks a private Ethernet address
+  addr.at( 0 ) |= 0x02; // 最低两位二进制为 "10" 表示私有以太网地址
   addr.at( 0 ) &= 0xfe;
 
   return addr;
@@ -26,9 +26,9 @@ EthernetAddress random_router_ethernet_address()
 {
   EthernetAddress addr;
   for ( auto& byte : addr ) {
-    byte = random_device()(); // use a random local Ethernet address
+    byte = random_device()(); // 使用随机本地以太网地址
   }
-  addr.at( 0 ) = 0x02; // "10" in last two binary digits marks a private Ethernet address
+  addr.at( 0 ) = 0x02; // 最低两位二进制为 "10" 表示私有以太网地址
   addr.at( 1 ) = 0;
   addr.at( 2 ) = 0;
 
@@ -344,7 +344,7 @@ void network_simulator()
     network.simulate();
   }
 
-  // test credit: thanawan, rishirv, devanshu
+  // 测试贡献者：thanawan, rishirv, devanshu
   cout << green << "\n\nSuccess! Testing network with no default route..." << normal << "\n\n";
   {
     Router router {};

@@ -13,9 +13,9 @@ EthernetAddress random_private_ethernet_address()
 {
   EthernetAddress addr;
   for ( auto& byte : addr ) {
-    byte = random_device()(); // use a random local Ethernet address
+    byte = random_device()(); // 使用随机的本地以太网地址
   }
-  addr.at( 0 ) |= 0x02; // "10" in last two binary digits marks a private Ethernet address
+  addr.at( 0 ) |= 0x02; // 最低两个二进制位为 "10" 表示私有以太网地址
   addr.at( 0 ) &= 0xfe;
 
   return addr;
@@ -70,7 +70,7 @@ int main()
       const auto datagram = make_datagram( "5.6.7.8", "13.12.11.10" );
       test.execute( SendDatagram { datagram, Address( "192.168.0.1", 0 ) } );
 
-      // outgoing datagram should result in an ARP request
+      // 发送数据报应触发一次 ARP 请求
       test.execute( ExpectFrame { make_frame(
         local_eth,
         ETHERNET_BROADCAST,
@@ -82,7 +82,7 @@ int main()
       test.execute( Tick { 800 } );
       test.execute( ExpectNoFrame {} );
 
-      // ARP reply should result in the queued datagram getting sent
+      // 收到 ARP 应答后，应发送排队等待的数据报
       test.execute( ReceiveFrame { make_frame(
         target_eth,
         local_eth,
@@ -93,14 +93,14 @@ int main()
         ExpectFrame { make_frame( local_eth, target_eth, EthernetHeader::TYPE_IPv4, serialize( datagram ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // any IP reply directed for our Ethernet address should be passed up the stack
+      // 任何发往本机以太网地址的 IP 应答都应向上层协议栈传递
       const auto reply_datagram = make_datagram( "13.12.11.10", "5.6.7.8" );
       test.execute(
         ReceiveFrame( make_frame( target_eth, local_eth, EthernetHeader::TYPE_IPv4, serialize( reply_datagram ) ),
                       reply_datagram ) );
       test.execute( ExpectNoFrame {} );
 
-      // incoming frames to another Ethernet address (not ours) should be ignored
+      // 发往其他以太网地址（非本机地址）的入站帧应被忽略
       const EthernetAddress another_eth = { 1, 1, 1, 1, 1, 1 };
       test.execute( ReceiveFrame(
         make_frame( target_eth, another_eth, EthernetHeader::TYPE_IPv4, serialize( reply_datagram ) ) ) );
@@ -167,7 +167,7 @@ int main()
       test.execute( SendDatagram { make_datagram( "17.17.17.17", "18.18.18.18" ), Address( "10.0.0.1", 0 ) } );
       test.execute( ExpectNoFrame {} );
       test.execute( Tick { 20 } );
-      // pending mapping should now expire
+      // 待解析的映射此时应已过期
       test.execute( SendDatagram { make_datagram( "42.41.40.39", "13.12.11.10" ), Address( "10.0.0.1", 0 ) } );
       test.execute( ExpectFrame {
         make_frame( local_eth,
@@ -204,21 +204,21 @@ int main()
         ExpectFrame { make_frame( local_eth, target_eth, EthernetHeader::TYPE_IPv4, serialize( datagram ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // try after 10 seconds -- no ARP should be generated
+      // 10 秒后尝试发送 —— 不应生成 ARP 请求
       test.execute( Tick { 10000 } );
       test.execute( SendDatagram { datagram2, Address( "192.168.0.1", 0 ) } );
       test.execute(
         ExpectFrame { make_frame( local_eth, target_eth, EthernetHeader::TYPE_IPv4, serialize( datagram2 ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // another 10 seconds -- no ARP should be generated
+      // 再过 10 秒 —— 不应生成 ARP 请求
       test.execute( Tick { 10000 } );
       test.execute( SendDatagram { datagram3, Address( "192.168.0.1", 0 ) } );
       test.execute(
         ExpectFrame { make_frame( local_eth, target_eth, EthernetHeader::TYPE_IPv4, serialize( datagram3 ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // after another 11 seconds, need to ARP again
+      // 再过 11 秒后，需要重新发起 ARP 请求
       test.execute( Tick { 11000 } );
       test.execute( SendDatagram { datagram4, Address( "192.168.0.1", 0 ) } );
       test.execute( ExpectFrame { make_frame(
@@ -228,13 +228,13 @@ int main()
         serialize( make_arp( ARPMessage::OPCODE_REQUEST, local_eth, "4.3.2.1", {}, "192.168.0.1" ) ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // should not generate ARP message because original request still pending
-      // test credit: Matt Reed
+      // 原请求仍在等待中，因此不应生成新的 ARP 消息
+      // 测试贡献者：Matt Reed
       test.execute( Tick { 4900 } );
       test.execute( SendDatagram { datagram5, Address( "192.168.0.1", 0 ) } );
       test.execute( ExpectNoFrame {} );
 
-      // ARP reply again
+      // 再次收到 ARP 应答
       const EthernetAddress new_target_eth = random_private_ethernet_address();
       test.execute( ReceiveFrame {
         make_frame( new_target_eth,
@@ -256,7 +256,7 @@ int main()
       NetworkInterfaceTestHarness test {
         "different ARP mappings are independent", local_eth, Address( "10.0.0.1", 0 ) };
 
-      // first ARP mapping
+      // 第一条 ARP 映射
       test.execute( ReceiveFrame { make_frame(
         remote_eth1,
         ETHERNET_BROADCAST,
@@ -271,7 +271,7 @@ int main()
 
       test.execute( Tick { 15000 } );
 
-      // second ARP mapping
+      // 第二条 ARP 映射
       test.execute( ReceiveFrame { make_frame(
         remote_eth2,
         ETHERNET_BROADCAST,
@@ -286,11 +286,11 @@ int main()
 
       test.execute( Tick { 10000 } );
 
-      // outgoing datagram to first destination
+      // 发往第一个目的地的出站数据报
       const auto datagram = make_datagram( "5.6.7.8", "13.12.11.10" );
       test.execute( SendDatagram { datagram, Address( "10.0.0.5", 0 ) } );
 
-      // outgoing datagram to second destination
+      // 发往第二个目的地的出站数据报
       const auto datagram2 = make_datagram( "100.99.98.97", "4.10.4.10" );
       test.execute( SendDatagram { datagram2, Address( "10.0.0.19", 0 ) } );
 
@@ -302,14 +302,14 @@ int main()
 
       test.execute( Tick { 5010 } );
 
-      // outgoing datagram to second destination (mapping still alive)
+      // 发往第二个目的地的出站数据报（映射仍然有效）
       const auto datagram3 = make_datagram( "150.140.130.120", "144.144.144.144" );
       test.execute( SendDatagram { datagram3, Address( "10.0.0.19", 0 ) } );
       test.execute(
         ExpectFrame { make_frame( local_eth, remote_eth2, EthernetHeader::TYPE_IPv4, serialize( datagram3 ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // outgoing datagram to second destination (mapping has expired)
+      // 发往第一个目的地的出站数据报（映射已过期）
       const auto datagram4 = make_datagram( "244.244.244.244", "3.3.3.3" );
       test.execute( SendDatagram { datagram4, Address( "10.0.0.5", 0 ) } );
       test.execute( ExpectFrame { make_frame(
@@ -320,7 +320,7 @@ int main()
       test.execute( ExpectNoFrame {} );
     }
 
-    // test credit: Matthew Harvill
+    // 测试贡献者：Matthew Harvill
     {
       const EthernetAddress local_eth = random_private_ethernet_address();
       const EthernetAddress target_eth1 = random_private_ethernet_address();
@@ -334,7 +334,7 @@ int main()
       const auto datagram1 = make_datagram( "5.6.7.8", "13.12.11.10" );
       const auto datagram2 = make_datagram( "5.6.7.8", "13.12.11.11" );
 
-      // Try to send datagram1, but we don't know target_eth1 yet, so send ARP request to get it
+      // 尝试发送 datagram1，但尚不知晓 target_eth1，因此发送 ARP 请求以获取它
       test.execute( SendDatagram { datagram1, Address( "192.168.0.1", 0 ) } );
       test.execute( ExpectFrame { make_frame(
         local_eth,
@@ -342,7 +342,7 @@ int main()
         EthernetHeader::TYPE_ARP,
         serialize( make_arp( ARPMessage::OPCODE_REQUEST, local_eth, "4.3.2.1", {}, "192.168.0.1" ) ) ) } );
 
-      // Try to send datagram2, but we don't know target_eth2 yet, so send ARP request to get it
+      // 尝试发送 datagram2，但尚不知晓 target_eth2，因此发送 ARP 请求以获取它
       test.execute( SendDatagram { datagram2, Address( "192.168.0.2", 0 ) } );
       test.execute( ExpectFrame { make_frame(
         local_eth,
@@ -350,7 +350,7 @@ int main()
         EthernetHeader::TYPE_ARP,
         serialize( make_arp( ARPMessage::OPCODE_REQUEST, local_eth, "4.3.2.1", {}, "192.168.0.2" ) ) ) } );
 
-      // Receive ARP reply from target_eth2 first; make sure to send datagram2, not datagram1
+      // 先收到来自 target_eth2 的 ARP 应答；确保发送的是 datagram2 而不是 datagram1
       test.execute( ReceiveFrame { make_frame(
         target_eth2,
         local_eth,
@@ -360,7 +360,7 @@ int main()
         ExpectFrame { make_frame( local_eth, target_eth2, EthernetHeader::TYPE_IPv4, serialize( datagram2 ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // Receive ARP reply from target_eth1 next, make sure we send datagram1
+      // 接着收到来自 target_eth1 的 ARP 应答，确保发送 datagram1
       test.execute( ReceiveFrame { make_frame(
         target_eth1,
         local_eth,
@@ -371,7 +371,7 @@ int main()
       test.execute( ExpectNoFrame {} );
     }
 
-    // test credit: Matthew Harvill
+    // 测试贡献者：Matthew Harvill
     {
       const EthernetAddress local_eth = random_private_ethernet_address();
       const EthernetAddress target_eth = random_private_ethernet_address();
@@ -383,12 +383,12 @@ int main()
       const auto datagram2 = make_datagram( "5.6.7.8", "13.12.11.11" );
       const auto datagram3 = make_datagram( "5.6.7.8", "13.12.11.12" );
 
-      // Try to send all datagrams, but we don't know target_eth yet, so should send ARP request to get it
+      // 尝试发送所有数据报，但尚不知晓 target_eth，因此应发送 ARP 请求以获取它
       test.execute( SendDatagram { datagram1, Address( "192.168.0.1", 0 ) } );
       test.execute( SendDatagram { datagram2, Address( "192.168.0.1", 0 ) } );
       test.execute( SendDatagram { datagram3, Address( "192.168.0.1", 0 ) } );
 
-      // Should have sent an ARP request to get target_eth
+      // 应已发送一次 ARP 请求以获取 target_eth
       test.execute( ExpectFrame { make_frame(
         local_eth,
         ETHERNET_BROADCAST,
@@ -396,7 +396,7 @@ int main()
         serialize( make_arp( ARPMessage::OPCODE_REQUEST, local_eth, "4.3.2.1", {}, "192.168.0.1" ) ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // Receive ARP reply from target_eth next, and make sure we respond by sending all datagrams
+      // 接着收到来自 target_eth 的 ARP 应答，并确保随后发送所有排队的数据报
       test.execute( ReceiveFrame { make_frame(
         target_eth,
         local_eth,
@@ -411,7 +411,7 @@ int main()
       test.execute( ExpectNoFrame {} );
     }
 
-    // test credit: Tanmay Garg
+    // 测试贡献者：Tanmay Garg
     {
       const EthernetAddress local_eth = random_private_ethernet_address();
       const EthernetAddress remote_eth = random_private_ethernet_address();
@@ -421,14 +421,14 @@ int main()
       NetworkInterfaceTestHarness test {
         "update timestamp for ARP mapping if in map already", local_eth, Address( "100.5.100.5", 0 ) };
 
-      // receive ARP request
+      // 收到 ARP 请求
       test.execute( ReceiveFrame { make_frame(
         remote_eth,
         ETHERNET_BROADCAST,
         EthernetHeader::TYPE_ARP,
         serialize( make_arp( ARPMessage::OPCODE_REQUEST, remote_eth, "144.144.144.144", {}, "100.5.100.5" ) ) ) } );
 
-      // send ARP reply which does not reach destination
+      // 发送未能送达目的地的 ARP 应答
       test.execute( ExpectFrame {
         make_frame( local_eth,
                     remote_eth,
@@ -437,17 +437,17 @@ int main()
                       ARPMessage::OPCODE_REPLY, local_eth, "100.5.100.5", remote_eth, "144.144.144.144" ) ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // just more than 5 seconds pass
+      // 经过略超过 5 秒
       test.execute( Tick { 5001 } );
 
-      // receive same ARP request and update mapping timestamp
+      // 再次收到相同的 ARP 请求并更新映射时间戳
       test.execute( ReceiveFrame { make_frame(
         remote_eth,
         ETHERNET_BROADCAST,
         EthernetHeader::TYPE_ARP,
         serialize( make_arp( ARPMessage::OPCODE_REQUEST, remote_eth, "144.144.144.144", {}, "100.5.100.5" ) ) ) } );
 
-      // send same arp reply again
+      // 再次发送相同的 ARP 应答
       test.execute( ExpectFrame {
         make_frame( local_eth,
                     remote_eth,
@@ -456,19 +456,19 @@ int main()
                       ARPMessage::OPCODE_REPLY, local_eth, "100.5.100.5", remote_eth, "144.144.144.144" ) ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // 25 seconds pass
+      // 经过 25 秒
       test.execute( Tick { 25000 } );
 
-      // expect mapping to not be expired (25 sec since updated timestamp)
+      // 预期映射尚未过期（距更新时间戳已过去 25 秒）
       test.execute( SendDatagram { datagram1, Address( "144.144.144.144", 0 ) } );
       test.execute(
         ExpectFrame { make_frame( local_eth, remote_eth, EthernetHeader::TYPE_IPv4, serialize( datagram1 ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // just more than 5 seconds pass
+      // 经过略超过 5 秒
       test.execute( Tick { 5001 } );
 
-      // expect mapping to be expired now (30.001 sec since updated timestamp)
+      // 预期映射此时已过期（距更新时间戳已过去 30.001 秒）
       test.execute( SendDatagram { datagram2, Address( "144.144.144.144", 0 ) } );
       test.execute( ExpectFrame { make_frame(
         local_eth,
@@ -478,17 +478,17 @@ int main()
       test.execute( ExpectNoFrame {} );
     }
 
-    // test credit: Josselin Somerville Roberts
+    // 测试贡献者：Josselin Somerville Roberts
     {
       const EthernetAddress local_eth = random_private_ethernet_address();
       NetworkInterfaceTestHarness test {
         "Two datagrams sent before ARP response", local_eth, Address( "4.3.2.1", 0 ) };
 
-      // Send first datagram
+      // 发送第一个数据报
       const auto datagram = make_datagram( "5.6.7.8", "13.12.11.10" );
       test.execute( SendDatagram { datagram, Address( "192.168.0.1", 0 ) } );
 
-      // outgoing datagram should result in an ARP request
+      // 发送数据报应触发一次 ARP 请求
       test.execute( ExpectFrame { make_frame(
         local_eth,
         ETHERNET_BROADCAST,
@@ -497,19 +497,19 @@ int main()
       test.execute( ExpectNoFrame {} );
       const EthernetAddress target_eth = random_private_ethernet_address();
 
-      // Resend a second time a datagram
-      // This should not result in an ARP request
+      // 再次发送一个数据报
+      // 这不应触发新的 ARP 请求
       test.execute( SendDatagram { datagram, Address( "192.168.0.1", 0 ) } );
       test.execute( ExpectNoFrame {} );
 
-      // ARP reply should result in the queued datagram getting sent
+      // 收到 ARP 应答后，应发送排队等待的数据报
       test.execute( ReceiveFrame { make_frame(
         target_eth,
         local_eth,
         EthernetHeader::TYPE_ARP, // NOLINTNEXTLINE(*-suspicious-*)
         serialize( make_arp( ARPMessage::OPCODE_REPLY, target_eth, "192.168.0.1", local_eth, "4.3.2.1" ) ) ) } );
 
-      // Should receive the two queued datagrams
+      // 应收到两个排队等待的数据报
       test.execute(
         ExpectFrame { make_frame( local_eth, target_eth, EthernetHeader::TYPE_IPv4, serialize( datagram ) ) } );
       test.execute(
@@ -517,17 +517,17 @@ int main()
       test.execute( ExpectNoFrame {} );
     }
 
-    // test credit: Josselin Somerville Roberts
+    // 测试贡献者：Josselin Somerville Roberts
     {
       const EthernetAddress local_eth = random_private_ethernet_address();
       NetworkInterfaceTestHarness test {
         "Pending datagrams dropped when pending request expires", local_eth, Address( "4.3.2.1", 0 ) };
 
-      // Send first datagram
+      // 发送第一个数据报
       const auto datagram = make_datagram( "5.6.7.8", "13.12.11.10" );
       test.execute( SendDatagram { datagram, Address( "192.168.0.1", 0 ) } );
 
-      // outgoing datagram should result in an ARP request
+      // 发送数据报应触发一次 ARP 请求
       test.execute( ExpectFrame { make_frame(
         local_eth,
         ETHERNET_BROADCAST,
@@ -536,11 +536,11 @@ int main()
       test.execute( ExpectNoFrame {} );
       const EthernetAddress target_eth = random_private_ethernet_address();
 
-      // Send another datagram after some delay
+      // 延迟一段时间后再发送另一个数据报
       test.execute( Tick { 5100 } );
       test.execute( SendDatagram { datagram, Address( "192.168.0.1", 0 ) } );
 
-      // outgoing datagram should result in a new ARP request
+      // 发送数据报应触发一次新的 ARP 请求
       test.execute( ExpectFrame { make_frame(
         local_eth,
         ETHERNET_BROADCAST,
@@ -548,20 +548,20 @@ int main()
         serialize( make_arp( ARPMessage::OPCODE_REQUEST, local_eth, "4.3.2.1", {}, "192.168.0.1" ) ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // ARP reply should result in the queued datagram getting sent
+      // 收到 ARP 应答后，应发送排队等待的数据报
       test.execute( ReceiveFrame { make_frame(
         target_eth,
         local_eth,
         EthernetHeader::TYPE_ARP, // NOLINTNEXTLINE(*-suspicious-*)
         serialize( make_arp( ARPMessage::OPCODE_REPLY, target_eth, "192.168.0.1", local_eth, "4.3.2.1" ) ) ) } );
 
-      // We should receive only the second queued datagram
+      // 应只收到第二个排队等待的数据报
       test.execute(
         ExpectFrame { make_frame( local_eth, target_eth, EthernetHeader::TYPE_IPv4, serialize( datagram ) ) } );
       test.execute( ExpectNoFrame {} );
     }
 
-    // Test credit: Shiva Khanna Yamamoto
+    // 测试贡献者：Shiva Khanna Yamamoto
     {
       const EthernetAddress local_eth = random_private_ethernet_address();
       NetworkInterfaceTestHarness test {
@@ -572,7 +572,7 @@ int main()
       int dst_suffix_3 = 1;
 
       for ( int i = 0; i < 50; i++ ) {
-        // call send_datagram expecting two ARP requests
+        // 调用 send_datagram，预期触发两次 ARP 请求
         const auto datagram_1 = make_datagram( "5.6.7.8", "14.12.11." + to_string( dst_suffix_2 ) );
         const auto datagram_2 = make_datagram( "5.6.7.8", "14.12.11." + to_string( dst_suffix_2 + 1 ) );
         test.execute( SendDatagram { datagram_1, Address( "192.168.0." + to_string( dst_suffix_3 ), 0 ) } );
@@ -596,7 +596,7 @@ int main()
                                                          {},
                                                          "192.168.0." + to_string( dst_suffix_3 + 1 ) ) ) ) } );
 
-        // call recv_frame once, expecting only one ARP Reply followed by transmission of the correct Ethernet Frame
+        // 调用一次 recv_frame，预期在收到唯一一次 ARP 应答后发送对应的以太网帧
         const EthernetAddress target_eth = random_private_ethernet_address();
         test.execute( ReceiveFrame { make_frame( target_eth,
                                                  local_eth,
@@ -610,13 +610,13 @@ int main()
           ExpectFrame { make_frame( local_eth, target_eth, EthernetHeader::TYPE_IPv4, serialize( datagram_2 ) ) } );
         test.execute( ExpectNoFrame {} );
 
-        // change destination addrs
+        // 更改目的地址
         dst_suffix = dst_suffix + 2;
         dst_suffix_2 = dst_suffix_2 + 2;
         dst_suffix_3 = dst_suffix_3 + 2;
       }
     }
-    // test credit: Raymond Llata / Aditi Bhaskar
+    // 测试贡献者：Raymond Llata / Aditi Bhaskar
     try {
       const EthernetAddress local_eth = random_private_ethernet_address();
       NetworkInterfaceTestHarness test { "Test OPTION I: learning mapping from an ARP request results in releasing "
@@ -650,7 +650,7 @@ int main()
         EthernetHeader::TYPE_ARP,
         serialize( make_arp( ARPMessage::OPCODE_REPLY, local_eth, "4.3.2.1", target_eth, "192.168.0.1" ) ) ) } );
 
-      // Should receive the two queued datagrams
+      // 应收到两个排队等待的数据报
       test.execute(
         ExpectFrame { make_frame( local_eth, target_eth, EthernetHeader::TYPE_IPv4, serialize( datagram ) ) } );
       test.execute(
@@ -658,7 +658,7 @@ int main()
 
       test.execute( ExpectNoFrame {} );
     } catch ( const exception& e ) {
-      // also permit alternative order (flush queued datagrams before ARP reply)
+      // 也允许另一种顺序（在发送 ARP 应答之前先冲刷排队的数据报）
       const EthernetAddress local_eth = random_private_ethernet_address();
       NetworkInterfaceTestHarness test { "Test OPTION II: learning mapping from an ARP request results in "
                                          "releasing datagram queue (option with datagrams sent first)",
@@ -685,7 +685,7 @@ int main()
         EthernetHeader::TYPE_ARP, // NOLINTNEXTLINE(*-suspicious-*)
         serialize( make_arp( ARPMessage::OPCODE_REQUEST, target_eth, "192.168.0.1", {}, "4.3.2.1" ) ) ) } );
 
-      // Should receive the two queued datagrams
+      // 应收到两个排队等待的数据报
       test.execute(
         ExpectFrame { make_frame( local_eth, target_eth, EthernetHeader::TYPE_IPv4, serialize( datagram ) ) } );
       test.execute(
@@ -700,16 +700,16 @@ int main()
       test.execute( ExpectNoFrame {} );
     }
 
-    // Test credit: Adam Lambert
+    // 测试贡献者：Adam Lambert
     {
       const EthernetAddress local_eth = random_private_ethernet_address();
       NetworkInterfaceTestHarness test {
         "Learn from broadcast ARP request not for our IP", local_eth, Address( "5.5.5.5", 0 ) };
 
-      // Send a datagram to an unmapped address.
+      // 向未映射的地址发送数据报。
       const auto queued_dgram = make_datagram( "5.5.5.5", "111.222.33.44" );
       test.execute( SendDatagram { queued_dgram, Address( "10.0.1.2", 0 ) } );
-      // Expect an ARP request.
+      // 预期发出一次 ARP 请求。
       test.execute( ExpectFrame {
         make_frame( local_eth,
                     ETHERNET_BROADCAST,
@@ -717,38 +717,38 @@ int main()
                     serialize( make_arp( ARPMessage::OPCODE_REQUEST, local_eth, "5.5.5.5", {}, "10.0.1.2" ) ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // Receive an ARP request for an IP that isn't ours that contains a mapping we want to learn.
+      // 收到一条目标非本机 IP 的 ARP 请求，其中包含我们需要学习的映射。
       const EthernetAddress remote_eth = random_private_ethernet_address();
       ARPMessage request_for_someone_else
         = make_arp( ARPMessage::OPCODE_REQUEST, remote_eth, "10.0.1.2", {}, "10.0.1.3" );
       test.execute( ReceiveFrame { make_frame(
         remote_eth, ETHERNET_BROADCAST, EthernetHeader::TYPE_ARP, serialize( request_for_someone_else ) ) } );
 
-      // We expect the queued datagram to be sent.
+      // 预期排队等待的数据报会被发送。
       test.execute(
         ExpectFrame { make_frame( local_eth, remote_eth, EthernetHeader::TYPE_IPv4, serialize( queued_dgram ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // Send a datagram to the IP of the ARP request.
+      // 向该 ARP 请求中的 IP 发送数据报。
       const auto dgram = make_datagram( "5.5.5.5", "99.99.99.99" );
       test.execute( SendDatagram { dgram, Address( "10.0.1.2", 0 ) } );
 
-      // Expect that we still have learned the mapping.
+      // 预期此时仍保留已学习的映射。
       test.execute(
         ExpectFrame { make_frame( local_eth, remote_eth, EthernetHeader::TYPE_IPv4, serialize( dgram ) ) } );
 
       test.execute( ExpectNoFrame {} );
     }
 
-    // Test credit: Adam Lambert
+    // 测试贡献者：Adam Lambert
     {
       const EthernetAddress local_eth = random_private_ethernet_address();
       NetworkInterfaceTestHarness test { "Learn from broadcast ARP reply", local_eth, Address( "5.5.5.5", 0 ) };
 
-      // Send a datagram to an unmapped address.
+      // 向未映射的地址发送数据报。
       const auto queued_dgram = make_datagram( "5.5.5.5", "111.222.33.44" );
       test.execute( SendDatagram { queued_dgram, Address( "10.0.1.2", 0 ) } );
-      // Expect an ARP request.
+      // 预期发出一次 ARP 请求。
       test.execute( ExpectFrame {
         make_frame( local_eth,
                     ETHERNET_BROADCAST,
@@ -756,30 +756,30 @@ int main()
                     serialize( make_arp( ARPMessage::OPCODE_REQUEST, local_eth, "5.5.5.5", {}, "10.0.1.2" ) ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // Receive an ARP reply for an IP that isn't ours that contains a mapping we want to learn.
+      // 收到一条目标非本机 IP 的 ARP 应答，其中包含我们需要学习的映射。
       const EthernetAddress remote_eth = random_private_ethernet_address();
       ARPMessage reply_for_someone_else
         = make_arp( ARPMessage::OPCODE_REPLY, remote_eth, "10.0.1.2", local_eth, "10.0.1.3" );
       test.execute( ReceiveFrame { make_frame(
         remote_eth, ETHERNET_BROADCAST, EthernetHeader::TYPE_ARP, serialize( reply_for_someone_else ) ) } );
 
-      // We expect the queued datagram to be sent.
+      // 预期排队等待的数据报会被发送。
       test.execute(
         ExpectFrame { make_frame( local_eth, remote_eth, EthernetHeader::TYPE_IPv4, serialize( queued_dgram ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // Send a datagram to the IP of the ARP reply.
+      // 向该 ARP 应答中的 IP 发送数据报。
       const auto dgram = make_datagram( "5.5.5.5", "99.99.99.99" );
       test.execute( SendDatagram { dgram, Address( "10.0.1.2", 0 ) } );
 
-      // Expect that we still have learned the mapping.
+      // 预期此时仍保留已学习的映射。
       test.execute(
         ExpectFrame { make_frame( local_eth, remote_eth, EthernetHeader::TYPE_IPv4, serialize( dgram ) ) } );
 
       test.execute( ExpectNoFrame {} );
     }
 
-    // test credit: navgup
+    // 测试贡献者：navgup
     {
       const EthernetAddress eth_a = random_private_ethernet_address();
       NetworkInterfaceTestHarness test {
@@ -787,11 +787,11 @@ int main()
         eth_a,
         Address( "4.3.2.1", 0 ) };
 
-      // create network interface B: Eth = B, IP = 192.168.0.1
+      // 创建网络接口 B：Eth = B，IP = 192.168.0.1
       const EthernetAddress eth_b = random_private_ethernet_address();
       const Address ip_b = Address( "192.168.0.1", 0 );
 
-      // at t = 0s, A sends ARP request to B's IP
+      // 在 t = 0s 时，A 向 B 的 IP 发送 ARP 请求
       test.execute( SendDatagram { make_datagram( "4.3.2.1", "192.168.0.1" ), ip_b } );
       test.execute( ExpectFrame {
         make_frame( eth_a,
@@ -800,9 +800,9 @@ int main()
                     serialize( make_arp( ARPMessage::OPCODE_REQUEST, eth_a, "4.3.2.1", {}, "192.168.0.1" ) ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // at t = 10s, A receives ARP reply from B
-      // B remembers A's mapping with initialization time t = 0s (b/c learned from the ARP request)
-      // A remember's B's mapping with initialization time t = 10s (b/c learned from the ARP reply)
+      // 在 t = 10s 时，A 收到来自 B 的 ARP 应答
+      // B 记录的 A 的映射初始时间为 t = 0s（从 ARP 请求中学得）
+      // A 记录的 B 的映射初始时间为 t = 10s（从 ARP 应答中学得）
       test.execute( Tick { 10000 } );
       test.execute( ReceiveFrame {
         make_frame( eth_b,
@@ -811,25 +811,25 @@ int main()
                     serialize( make_arp( ARPMessage::OPCODE_REPLY, eth_b, "192.168.0.1", eth_a, "4.3.2.1" ) ) ) } );
       test.execute( ExpectNoFrame {} );
 
-      // at t = 35s, A sends an IPv4 datagram to B
+      // 在 t = 35s 时，A 向 B 发送一个 IPv4 数据报
       test.execute( Tick { 25000 } );
       const auto datagram = make_datagram( "4.3.2.1", "192.168.0.1" );
       test.execute( SendDatagram { datagram, ip_b } );
-      // if A remembered B's mapping at the time of reply, this will be pass
-      // if A used default value of t = 0 (for example) and didn't update, this would be fail
+      // 如果 A 在收到应答时记录了 B 的映射，则测试通过
+      // 如果 A 使用了默认值 t = 0（例如）且未更新，则测试失败
       test.execute( ExpectFrame { make_frame( eth_a, eth_b, EthernetHeader::TYPE_IPv4, serialize( datagram ) ) } );
       test.execute( ExpectNoFrame {} );
     }
 
     {
-      // Aditi Bhaskar (aditijb@cs.stanford.edu)
-      // Purpose: This case tests what happens when you get an ARP reply that you never requested.
+      // 测试贡献者：Aditi Bhaskar (aditijb@cs.stanford.edu)
+      // 目的：此用例测试收到从未请求过的 ARP 应答时的行为。
 
       const EthernetAddress local_eth = random_private_ethernet_address();
       const EthernetAddress remote_eth = random_private_ethernet_address();
       NetworkInterfaceTestHarness test { "unrequested ARP reply", local_eth, Address( "5.5.5.5", 0 ) };
 
-      // First, 10.0.1.1 replies to our local 5.5.5.5 with its ethernet address
+      // 首先，10.0.1.1 向本机 5.5.5.5 发送包含其以太网地址的 ARP 应答
       test.execute( ReceiveFrame { make_frame(
         remote_eth,
         local_eth,
@@ -838,12 +838,12 @@ int main()
 
       test.execute( ExpectNoFrame {} );
 
-      // A later-sent datagram doesn't crash the NetworkInterface
+      // 随后发送的数据报不会导致 NetworkInterface 崩溃
       const auto datagram = make_datagram( "5.6.7.8", "13.12.11.10" );
       test.execute( SendDatagram { datagram, Address( "10.0.1.1", 0 ) } );
     }
 
-    // test credit: Lara Franciulli
+    // 测试贡献者：Lara Franciulli
     {
       const EthernetAddress local_eth = random_private_ethernet_address();
       const EthernetAddress target_eth = random_private_ethernet_address();
@@ -853,35 +853,35 @@ int main()
 
       const auto datagram = make_datagram( "5.6.7.8", "13.12.11.10" );
 
-      // Send a datagram before knowing the EthernetAddress of the next_hop, triggering an ARP request
+      // 在尚不知晓 next_hop 的 EthernetAddress 时发送数据报，从而触发 ARP 请求
       test.execute( SendDatagram { datagram, Address( "192.168.0.1", 0 ) } );
 
-      // Expect ARP request to be sent
+      // 预期发出 ARP 请求
       test.execute( ExpectFrame { make_frame(
         local_eth,
         ETHERNET_BROADCAST,
         EthernetHeader::TYPE_ARP,
         serialize( make_arp( ARPMessage::OPCODE_REQUEST, local_eth, "4.3.2.1", {}, "192.168.0.1" ) ) ) } );
 
-      // Receive an ARP reply with respective EthernetAddress
+      // 收到包含对应 EthernetAddress 的 ARP 应答
       test.execute( ReceiveFrame { make_frame(
         target_eth,
         local_eth,
         EthernetHeader::TYPE_ARP,
         serialize( make_arp( ARPMessage::OPCODE_REPLY, target_eth, "192.168.0.1", local_eth, "4.3.2.1" ) ) ) } );
 
-      // The pending datagram should now be sent
+      // 此时应发送排队等待的数据报
       test.execute(
         ExpectFrame { make_frame( local_eth, target_eth, EthernetHeader::TYPE_IPv4, serialize( datagram ) ) } );
 
-      // Send another ARP reply for the same EthernetAddress
+      // 再次收到同一 EthernetAddress 的 ARP 应答
       test.execute( ReceiveFrame { make_frame(
         target_eth,
         local_eth,
         EthernetHeader::TYPE_ARP,
         serialize( make_arp( ARPMessage::OPCODE_REPLY, target_eth, "192.168.0.1", local_eth, "4.3.2.1" ) ) ) } );
 
-      // No pending datagrams exist for this EthernetAddress, so no outbound frames
+      // 该 EthernetAddress 下已无排队等待的数据报，因此不应产生出站帧
       test.execute( ExpectNoFrame {} );
     }
   } catch ( const exception& e ) {
